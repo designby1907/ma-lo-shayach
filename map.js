@@ -45,7 +45,8 @@ function redraw(){for(const[p,k]of[['grey','sheet'],['color','paint']])drawn[p]?
 /* one wobbly region per place, always the same shape: first an outline, later a patch of paint */
 function region(p,r=p.r||130){p={...p,...p.z};const s=hash(p.id)%97,k=Math.cos(p.lat*Math.PI/180);return Array.from({length:48},(_,i)=>{const a=i*Math.PI/24,q=r*(1+.12*Math.sin(a*2+s)+.09*Math.sin(a*3+s*2.3)+.03*Math.sin(a*7+s));return[p.lat+Math.sin(a)*q/111320,p.lon+Math.cos(a)*q/(111320*k)]})}
 function reveal(){if(found.length)draw('color','paint');map.getPane('color').style.clipPath='path("'+(found.map(f=>'M'+region(f,Math.max(f.r||130,125)).map(c=>{const q=map.latLngToLayerPoint(c);return q.x.toFixed(1)+' '+q.y.toFixed(1)}).join('L')+'Z').join('')||'M0 0Z')+'")'}
-map.on('zoomend viewreset moveend',reveal);map.on('dragstart',()=>{follow=false;$('here').hidden=!me});
+/* 'zoom' also fires on every step of a two-finger move, so the paint stays on its street */
+map.on('zoom zoomend viewreset moveend',reveal);map.on('dragstart',()=>{follow=false;$('here').hidden=!me});
 const pins=L.layerGroup().addTo(map),dot=L.marker([0,0],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[34,46]}),interactive:false,zIndexOffset:900});
 const isFound=t=>found.some(f=>f.id===t.id&&f.t>=(round.t||0));
 function pinsNow(){pins.clearLayers();
