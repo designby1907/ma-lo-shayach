@@ -94,7 +94,6 @@ he:{name:'עברית',dir:'rtl',words:{
  "Back to the menu": "חזרה לתפריט",
  "This street became a painting, but three things stayed real. Drag to look around, and tap them": "הרחוב הזה הפך לציור, אבל שלושה דברים נשארו אמיתיים. גררו כדי להסתכל סביב, וגעו בהם",
  "Choose where you are going, and find things as you walk": "בחרו לאן הולכים, ומצאו דברים לאורך הדרך",
- "No map: open the camera and find five things around you": "בלי מפה: פותחים מצלמה ומוצאים חמישה דברים סביבכם",
  "Again": "שוב",
  "Anime": "אנימה",
  "Artwork": "יצירת אומנות",
