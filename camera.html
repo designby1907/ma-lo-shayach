@@ -112,11 +112,18 @@ const DW=3.2, demo=(()=>{
 
 /* ---------- painting shaders ---------- */
 const gl=glc.getContext('webgl',{premultipliedAlpha:true,preserveDrawingBuffer:true,antialias:false});
-const COMMON=`precision highp float;varying vec2 v;uniform sampler2D T,D;uniform vec2 R,O;uniform float K;
+const COMMON=`precision highp float;varying vec2 v;uniform sampler2D T,D;uniform vec2 R,O;uniform float K,E;
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 vec2 h2(vec2 p){return vec2(h1(p),h1(p+71.7));}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y);}
 float lu(vec3 c){return dot(c,vec3(.3,.59,.11));}
+/* cartoon colour: nothing painted keeps a real-life colour. Greys and browns take a bright hue by their lightness, colours turn vivid */
+vec3 pop(vec3 c,float e){float L=lu(c);float s=max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b));float G=pow(clamp(L,0.,1.),e);
+vec3 t=mix(vec3(.34,.12,.86),vec3(.93,.28,.72),smoothstep(.12,.42,G));t=mix(t,vec3(1.,.56,.34),smoothstep(.42,.66,G));t=mix(t,vec3(1.,.90,.42),smoothstep(.66,.92,G));
+vec3 own=(c-L)/max(s,.02),hue=t-lu(t);float k=smoothstep(.07,.34,s);vec3 d=mix(hue*.62,own*(.42+.55*smoothstep(.1,.5,s)),k)*(1.-.55*smoothstep(.86,1.,G));
+/* stay in range by easing toward the grey instead of clipping, so hues stay clean */
+vec3 hi=vec3(1.)-G,q=vec3(d.r>0.?hi.r/max(d.r,1e-3):G/max(-d.r,1e-3),d.g>0.?hi.g/max(d.g,1e-3):G/max(-d.g,1e-3),d.b>0.?hi.b/max(d.b,1e-3):G/max(-d.b,1e-3));
+return clamp(G+d*mix(1.,min(1.,min(q.r,min(q.g,q.b))),.75),0.,1.);}
 vec2 A(){return vec2(R.x/R.y,1.);}
 `;
 const FS=[
@@ -136,8 +143,8 @@ vec4 k=texture2D(T,uv);vec3 t=k.rgb;float L=lu(t);t=mix(vec3(L),t,1.45);
 t+=(r.x-.5)*vec3(.16,.05,-.16)+(r.y-.5)*.12;
 t+=mix(vec3(.02,.0,.13),vec3(.08,.045,-.04),smoothstep(.15,.75,L));
 t+=(br-.5)*.16+(l.y)*.10;
-o=mix(o,vec4(clamp(t,0.,1.)*k.a,k.a),m);}}
-void main(){vec2 q=v*A()+O;o=texture2D(T,v);lay(q,.046*K,3.,-1.);lay(q,.027*K,19.,-1.);lay(q,.0145*K,41.,.13);gl_FragColor=o;}`,
+o=mix(o,vec4(pop(clamp(t,0.,1.),.78*E)*k.a,k.a),m);}}
+void main(){vec2 q=v*A()+O;o=texture2D(T,v);o.rgb=pop(o.rgb,.78*E);lay(q,.046*K,3.,-1.);lay(q,.027*K,19.,-1.);lay(q,.0145*K,41.,.13);gl_FragColor=o;}`,
 /* cubism: tilted planes */
 COMMON+`void main(){vec2 q=v*A()+O;float s=.125;vec2 g=q/s,id=floor(g),bn,bc;float b=9.;
 for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 n=id+vec2(i,j),c=n+.1+.8*h2(n);float d=length(g-c);if(d<b){b=d;bn=n;bc=c;}}
@@ -150,11 +157,11 @@ L+=(pl-.5)*.26+dot(d,vec2(-cu.y,cu.x))*.42+(r2.y-.5)*.12;L=clamp(L,0.,1.);
 vec3 w=mix(vec3(.12,.10,.12),vec3(.47,.27,.17),smoothstep(0.,.35,L));w=mix(w,vec3(.82,.61,.34),smoothstep(.3,.65,L));w=mix(w,vec3(.96,.91,.78),smoothstep(.62,.95,L));
 vec3 co=mix(vec3(.10,.13,.20),vec3(.35,.47,.55),smoothstep(0.,.5,L));co=mix(co,vec3(.80,.85,.82),smoothstep(.45,.95,L));
 float cool=smoothstep(-.12,.14,t.b-t.r+(r2.x-.5)*.25);vec3 z=mix(w,co,cool);
-z=mix(z,(floor(t*5.+.5)/5.)*(.65+.6*L),.33);
+z=pop(clamp(mix(z,(floor(t*6.+.5)/6.)*(.7+.6*L),.8),0.,1.),.62*E);
 z*=.93+.14*ns(q*vec2(60.,240.));float wd=.006+.016*ns(g*2.3);float ln=min(ed,abs(side)+.006);z=mix(z*.28,z,smoothstep(wd*.4,wd*1.5,ln));
 gl_FragColor=vec4(z*al,al);}`,
 /* anime: clean flat colour, two-step shade, thin ink, painted sky, glowing lights */
-COMMON+`uniform float E;float fb(vec2 p){return ns(p)*.5+ns(p*2.1+7.)*.28+ns(p*4.3+3.)*.15+ns(p*9.)*.07;}
+COMMON+`float fb(vec2 p){return ns(p)*.5+ns(p*2.1+7.)*.28+ns(p*4.3+3.)*.15+ns(p*9.)*.07;}
 void main(){vec2 q=v*A()+O,px=vec2(1./A().x,1.);vec2 e=px*.0036;vec4 best=vec4(0.);float mv=1e3;
 for(int s=0;s<4;s++){vec2 sg=vec2(s==0||s==2?1.:-1.,s<2?1.:-1.);vec4 m=vec4(0.);float q2=0.;
 for(int j=0;j<4;j++)for(int i=0;i<4;i++){vec4 k=texture2D(T,v+vec2(i,j)*sg*e);m+=k;float l=lu(k.rgb);q2+=l*l;}
@@ -166,6 +173,7 @@ vec3 c=t/max(L,.03);c=mix(vec3(1.),c,1.38);vec3 z=c*mix(G,st,.85);
 float over=max(z.r,max(z.g,z.b));if(over>1.)z=mix(z/over,vec3(1.),clamp((over-1.)*.6,0.,.6));
 /* cool violet shadows, warm lights */
 z=mix(z,z*vec3(.86,.90,1.14)+vec3(.045,.035,.12),1.-smoothstep(.12,.55,st));z=mix(z,z*vec3(1.05,1.02,.95)+.02,smoothstep(.6,.95,st));
+z=pop(clamp(z,0.,1.)*.94,.78);
 /* clear blue sky becomes a painted one */
 vec3 far=(texture2D(T,v+px*vec2(.03,0.)).rgb+texture2D(T,v-px*vec2(.03,0.)).rgb+texture2D(T,v+px*vec2(0.,.03)).rgb+t)/4.;
 float flat1=1.-smoothstep(.12,.34,length(far-t));
@@ -190,7 +198,7 @@ function glInit(){
  dtex=tx();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,DS,DS,0,gl.RGBA,gl.UNSIGNED_BYTE,null);fbo=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,dtex,0);
  tex=tx();gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
 }
-/* anime skies need light: open dark scenes up a little */
+/* bright paint needs light: open dark scenes up a little */
 let expo=1,expoN=0;
 function meter(){if(mode==='demo'){expo=1;return}if(mode==='camera'&&expoN++%12)return;lx.drawImage(RAW,0,0,64,64);const d=lx.getImageData(0,0,64,64).data;let m=0;for(let i=0;i<d.length;i+=4)m+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;m/=64*64*255;const g=Math.min(1,Math.max(.52,Math.log(.40)/Math.log(Math.max(.01,Math.min(.95,m)))));expo=mode==='camera'?expo+(g-expo)*.35:g}
 function paint(src,st,ox,oy,k){
@@ -261,7 +269,7 @@ function frame(now){
  if(mode==='camera'){const dt=now-prev;prev=now;if(dt<500)slow=slow*.95+dt*.05;if(slow>48&&q>360){q-=80;slow=0;size()}}
  if(!scene())return;if(mode==='camera')watch(now);
  const w=S.width,h=S.height;
- if(st===2){if(mode==='photo')rx.drawImage(S,0,0);meter()}
+ if(mode==='photo')rx.drawImage(S,0,0);meter();
  paint(S,st,px-asp/2,-(py+.5),1);
  const OW=over.width,OH=over.height;ox.clearRect(0,0,OW,OH);
  for(const i of items){if(!i.show)continue;const a=i.t?1-Math.min(1,(now-i.t)/DUR):1;if(a<=0)continue;ox.globalAlpha=a;
