@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Paint by Walking</title>
-<script src="lang.js?v=17b1478d"></script>
+<script src="lang.js?v=6d0fd6f1"></script>
 <script src="party.js?v=c5b63635"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
@@ -365,7 +365,7 @@ function finish(){const n=Math.min(glc.width,glc.height),i=items.find(i=>i.t),cx
  for(const f of all.slice(0,-10))delete f.big;
  while(!save('mls-found',all)){const o=all.slice(0,-1).find(f=>f.big)||all.find(f=>f.pic);if(!o)break;o.big?delete o.big:delete o.pic}
  const total=load('mls-total',all.length-1)+1;save('mls-total',total);
- const key=['mls-round','mls-round-tour'].find(k=>load(k,{}).targets?.some(t=>t.id===target.id)),r=key&&load(key,{targets:[]}),last=r&&r.targets.every(t=>all.some(f=>f.id===t.id&&f.t>=(r.t||0)));
+ const key=['mls-round','mls-round-tour'].find(k=>load(k,{}).targets?.some(t=>t.id===target.id)),r=key&&load(key,{targets:[]}),last=r&&r.targets.length>=(r.n||0)&&r.targets.every(t=>all.some(f=>f.id===t.id&&f.t>=(r.t||0)));
  if(last)save('mls-rounds',load('mls-rounds',0)+1);
  for(const[i,b]of[...$('styles').children].entries())if(styleOpen(i))b.classList.remove('locked');
  const got=freshStyles();$('fresh').hidden=!got.length;$('fresh').textContent=got.map(n=>tr('New style: {name}. Choose it in the camera',{name:n})).join(' ');
