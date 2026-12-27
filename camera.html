@@ -25,8 +25,17 @@ h1{font-size:26px}
 .row button{padding-inline:4px;font-size:16px}
 button[aria-pressed=true]{background:var(--coral);color:var(--on)}
 #styles button{min-height:62px;gap:3px;font-size:15px}
+#styles{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(106px,1fr);overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
+#styles .locked{border-style:dashed;opacity:.72;position:relative}#styles .locked i{filter:grayscale(1) opacity(.45)}
+#styles .locked::after{content:'';position:absolute;top:9px;left:calc(50% - 8px);width:16px;height:18px;background:var(--ink);-webkit-mask:var(--lock) center/contain no-repeat;mask:var(--lock) center/contain no-repeat;--lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18'%3E%3Cpath d='M3 8V5a5 5 0 0 1 10 0v3h1v9H2V8zm2.500 0h5V5a2.500 2.500 0 0 0-5 0z'/%3E%3C/svg%3E")}
+#win .new{background:var(--blush);border:2.5px dashed var(--coral);border-radius:14px;padding:8px 12px;font-weight:600}
 #styles i{display:block;width:100%;height:18px;border-radius:7px;border:2px solid var(--ink)}
-#win{position:absolute;inset-inline:16px;bottom:16px;margin:auto;max-width:420px;background:var(--board);border:3px solid var(--ink);padding:18px;border-radius:20px;text-align:center}
+#shutter{position:absolute;z-index:5;bottom:14px;inset-inline:0;margin:auto;width:62px;height:62px;padding:0;border-radius:50%;border-width:3px;touch-action:manipulation}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}#flash.go{animation:flash .45s ease-out}@keyframes flash{from{opacity:.85}to{opacity:0}}
+#shot{border:3px solid var(--ink);border-radius:20px;background:var(--board);color:var(--ink);padding:14px;width:min(420px,calc(100% - 28px));max-height:calc(100% - 24px);overflow-y:auto}#shot::backdrop{background:#1a1218bb}
+#shot img{display:block;max-width:100%;max-height:62vh;margin:0 auto 12px;border-radius:10px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .main{grid-column:1/-1}
+#win{z-index:6;position:absolute;inset-inline:16px;bottom:16px;margin:auto;max-width:420px;background:var(--board);border:3px solid var(--ink);padding:18px;border-radius:20px;text-align:center}
 #win h2{font-size:28px;margin-bottom:6px;overflow-wrap:anywhere}#win p{margin:0 0 12px}
 #win #cheer{font:600 20px/1.25 Fredoka,Assistant,Arial,sans-serif;color:var(--coral);margin-bottom:4px}
 #win a{display:grid;place-items:center;min-height:54px;border-radius:14px;border:2.5px solid var(--ink);background:var(--coral);color:var(--on);font:600 20px/1.1 Fredoka,Assistant,Arial,sans-serif;text-decoration:none}
@@ -37,7 +46,9 @@ button[aria-pressed=true]{background:var(--coral);color:var(--on)}
 <body>
 <main id="stage" tabindex="0" aria-label="The painting. Drag or use the arrow keys to look around, and tap whatever stayed real" data-tl>
 <canvas id="paint"></canvas><canvas id="over"></canvas>
-<div id="win" hidden><h2></h2><p id="cheer"></p><p data-t>The painting is saved on your map, on this phone only.</p><a href="./" id="back" data-t>Back to the map</a></div>
+<div id="flash" aria-hidden="true"></div>
+<button id="shutter" aria-label="Take a picture" data-tl><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.800"/></svg></button>
+<div id="win" hidden><h2></h2><p id="cheer"></p><p class="new" id="fresh" hidden></p><p data-t>The painting is saved on your map, on this phone only.</p><a href="./" id="back" data-t>Back to the map</a></div>
 <div id="msg" role="status" data-t>The whole street became a painting, but six things stayed real. Drag around and tap them</div>
 </main>
 <section id="panel">
@@ -45,6 +56,7 @@ button[aria-pressed=true]{background:var(--coral);color:var(--on)}
 <div class="row" id="styles" role="group" aria-label="Style" data-tl></div>
 <div class="row" id="sources" role="group" aria-label="What to paint" data-tl></div>
 </section>
+<dialog id="shot"><img id="shotPic" alt="The painting you just took" data-ta><div class="acts"><button id="shotShare" class="main" data-t>Share</button><a class="btn" id="shotKeep" data-t>Save picture</a><button id="shotShut" data-t>Close</button></div></dialog>
 <input type="file" id="file" accept="image/*" hidden>
 <script>
 {
@@ -52,7 +64,7 @@ translatePage();
 const $=i=>document.getElementById(i), stage=$('stage'), glc=$('paint'), over=$('over'), ox=over.getContext('2d');
 const mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const STYLES=[tr('Impressionism'),tr('Cubism'),tr('Anime')];
+const STYLES=[tr('Impressionism'),tr('Cubism'),tr('Anime'),tr('Pencil'),tr('Neon')];
 
 /* ---------- target mode: the map sent us here to find one known thing (camera.html#<place id>) ---------- */
 const HOUSE=[2,26,85];
@@ -187,7 +199,41 @@ float busy=smoothstep(.0012,.007,mv);float ink=smoothstep(.55+busy*.9,1.05+busy*
 /* glow */
 vec3 gl=vec3(0.);for(int i=0;i<12;i++){float an=float(i)*2.4,ra=.012+.0045*float(i);vec3 k=texture2D(T,v+vec2(cos(an),sin(an))*ra*px).rgb;gl+=k*smoothstep(.72,.98,max(k.r,max(k.g,k.b)))*(1.-float(i)/15.);}
 z+=gl/12.*.42*(1.-sky)*(1.-L*.8);
-gl_FragColor=vec4(clamp(z,0.,1.)*best.a,best.a);}`
+gl_FragColor=vec4(clamp(z,0.,1.)*best.a,best.a);}`,
+/* pencil: graphite on paper, contour lines and hatching that follows how dark things are */
+COMMON+`float ht(vec2 q,float a,float f,float w){vec2 d=vec2(cos(a),sin(a));float n=ns(q*9.)*.55;float l=abs(fract(dot(q,d)*f+n)-.5)*2.;float g=ns(vec2(dot(q,vec2(-d.y,d.x))*14.,floor(dot(q,d)*f+n)*3.7));return(1.-smoothstep(w,w+.34,l))*smoothstep(.12,.45,g);}
+void main(){vec2 q=v*A()+O,px=vec2(1./A().x,1.);vec2 wob=(vec2(ns(q*16.),ns(q*16.+40.))-.5)*.006*px;vec2 u=clamp(v+wob,.002,.998);
+float a[9];int k=0;float L=0.;vec2 w=px*.0030;
+for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){float l=lu(texture2D(T,u+vec2(i,j)*w).rgb);L+=l;
+ if(j==-1){if(i==-1)a[0]=l;else if(i==0)a[1]=l;else a[2]=l;}else if(j==0){if(i==-1)a[3]=l;else if(i==1)a[5]=l;}else{if(i==-1)a[6]=l;else if(i==0)a[7]=l;else a[8]=l;}}
+L/=9.;float ed=length(vec2(a[2]+2.*a[5]+a[8]-a[0]-2.*a[3]-a[6],a[6]+2.*a[7]+a[8]-a[0]-2.*a[1]-a[2]));
+/* a second, looser contour gives the hand-drawn double line */
+vec2 w2=px*.0062,u2=u+px*.0022;float e2=length(vec2(lu(texture2D(T,u2+vec2(w2.x,0.)).rgb)-lu(texture2D(T,u2-vec2(w2.x,0.)).rgb),lu(texture2D(T,u2+vec2(0.,w2.y)).rgb)-lu(texture2D(T,u2-vec2(0.,w2.y)).rgb)));
+float G=pow(clamp(L,0.,1.),.74*E);float nz=ns(q*260.)*.5+ns(q*120.)*.5;
+/* only contours that are also there in the coarse picture: no speckles from paving or leaves */
+float real=.22+.78*smoothstep(.10,.34,texture2D(D,v).z);float line=(smoothstep(.30,.95,ed/(.35+.75*L))*(.40+.55*nz)+smoothstep(.16,.50,e2/(.35+.75*L))*.30*(.3+nz))*real;
+float tone=0.;tone+=ht(q,.72,64.,.20)*smoothstep(.80,.58,G)*.42;tone+=ht(q,.60,74.,.24)*smoothstep(.56,.36,G)*.42;tone+=ht(q,-.75,68.,.24)*smoothstep(.38,.18,G)*.48;tone+=smoothstep(.62,.05,G)*.26*(.45+nz);
+float g=clamp(line+tone*(.75+.5*nz),0.,1.);
+vec3 paper=vec3(.985,.972,.945)-(ns(q*300.)-.5)*.035-(ns(q*7.)-.5)*.02;gl_FragColor=vec4(mix(paper,vec3(.20,.20,.25),g*.90),1.);}`,
+/* neon: the street at night, drawn in glowing tubes */
+COMMON+`vec3 tube(float h){h=fract(h)*5.;vec3 a=vec3(1.,.16,.55),b=vec3(1.,.45,.12),c=vec3(.25,1.,.55),d=vec3(.12,.88,1.),e=vec3(.68,.30,1.);
+return h<1.?mix(a,b,smoothstep(.6,1.,h)):h<2.?mix(b,c,smoothstep(.6,1.,h-1.)):h<3.?mix(c,d,smoothstep(.6,1.,h-2.)):h<4.?mix(d,e,smoothstep(.6,1.,h-3.)):mix(e,a,smoothstep(.6,1.,h-4.));}
+void main(){vec2 q=v*A()+O,px=vec2(1./A().x,1.),w=px*.0030;
+vec3 c0=texture2D(T,v).rgb;float s[8];vec3 av=c0;
+vec3 k0=texture2D(T,v+w*vec2(-1,-1)).rgb,k1=texture2D(T,v+w*vec2(0,-1)).rgb,k2=texture2D(T,v+w*vec2(1,-1)).rgb,k3=texture2D(T,v+w*vec2(-1,0)).rgb,k4=texture2D(T,v+w*vec2(1,0)).rgb,k5=texture2D(T,v+w*vec2(-1,1)).rgb,k6=texture2D(T,v+w*vec2(0,1)).rgb,k7=texture2D(T,v+w*vec2(1,1)).rgb;
+av=(c0+k0+k1+k2+k3+k4+k5+k6+k7)/9.;float L=lu(av);
+float ed=length(vec2(lu(k2)+2.*lu(k4)+lu(k7)-lu(k0)-2.*lu(k3)-lu(k5),lu(k5)+2.*lu(k6)+lu(k7)-lu(k0)-2.*lu(k1)-lu(k2)))/(.22+.8*L);
+float real=.10+.90*smoothstep(.12,.36,texture2D(D,v).z);float core=smoothstep(.55,1.15,ed)*real,wide=smoothstep(.30,.95,ed)*real;
+/* glow from the coarse edge map, so it costs little */
+float gl=0.;for(int i=0;i<14;i++){float an=float(i)*2.4,r=.006+.0042*float(i);gl+=texture2D(D,v+vec2(cos(an),sin(an))*r*px).z*(1.-float(i)/17.);}gl/=8.;
+float mx=max(av.r,max(av.g,av.b)),mn=min(av.r,min(av.g,av.b)),sat=(mx-mn)/max(mx,.04);
+float hue=mx-mn<.01?0.:mx==av.r?fract((av.g-av.b)/(mx-mn)/6.):mx==av.g?((av.b-av.r)/(mx-mn)+2.)/6.:((av.r-av.g)/(mx-mn)+4.)/6.;
+float h=mix(ns(q*2.3)*1.25+.15*L,hue+.02,smoothstep(.35,.65,sat));vec3 c=tube(h);
+vec3 z=mix(vec3(.035,.018,.085),vec3(.11,.05,.20),smoothstep(.1,.95,pow(L,E)))+c*pow(L,1.4)*.10;
+z+=c*pow(clamp(gl,0.,1.),1.15)*1.05;z=mix(z,c,wide*.75);z=mix(z,mix(c,vec3(1.),.72),core*.9);
+/* lamps and signs burn bright */
+z+=c*smoothstep(.93,1.,L)*.35;
+gl_FragColor=vec4(clamp(z,0.,1.),1.);}`
 ];
 let progs,tex,dtex,fbo;const DS=192;
 function glInit(){
@@ -206,7 +252,7 @@ function paint(src,st,ox,oy,k){
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,null);
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
  const run=(i,f,W,H)=>{const u=progs[i];gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.viewport(0,0,W,H);gl.useProgram(u.p);gl.uniform1i(u.T,0);gl.uniform1i(u.D,1);gl.uniform2f(u.R,w,h);gl.uniform2f(u.O,ox,oy);gl.uniform1f(u.K,k);if(u.E)gl.uniform1f(u.E,expo);gl.drawArrays(gl.TRIANGLES,0,3)};
- if(st===0){run(0,fbo,DS,DS);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dtex)}
+ if(st===0||st>=3){run(0,fbo,DS,DS);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dtex)}
  run(st+1,null,w,h);
 }
 
@@ -251,14 +297,20 @@ function size(){
 }
 function put(c,k,x,y,s,h,w,s2=s){c.drawImage(k,(x-px-s/2)*h+w/2,(y-py-s2/2)*h+h/2,s*h,s2*h)}
 const live=()=>mode==='camera'&&video&&video.readyState>1;
-function scene(){
- const w=S.width,h=S.height;sx.globalAlpha=1;
- if(mode==='camera'){if(!live())return false;const f=Math.max(w/video.videoWidth,h/video.videoHeight),a=video.videoWidth*f,b=video.videoHeight*f;sx.drawImage(video,(w-a)/2,(h-b)/2,a,b);track();rx.drawImage(S,0,0)}
- else{const b=bounds();sx.fillStyle='#8fa9c9';sx.fillRect(0,0,w,h);sx.drawImage(mode==='demo'?demo:photo.k,(0-px)*h+w/2,(0-py)*h+h/2,b[0]*h,b[1]*h)}
-
- if(mode==='demo'){const n=performance.now();for(const i of items)if(i.t){sx.globalAlpha=Math.min(1,(n-i.t)/DUR);put(sx,i.k,i.x,i.y,i.w,h,w)}sx.globalAlpha=1}
- return true;
-}
+/* what the camera, the photo or the drawn street shows, at any size */
+function view(g,w,h){g.globalAlpha=1;
+ if(mode==='camera'){const f=Math.max(w/video.videoWidth,h/video.videoHeight),a=video.videoWidth*f,b=video.videoHeight*f;g.drawImage(video,(w-a)/2,(h-b)/2,a,b)}
+ else{const b=bounds();g.fillStyle='#8fa9c9';g.fillRect(0,0,w,h);g.drawImage(mode==='demo'?demo:photo.k,(0-px)*h+w/2,(0-py)*h+h/2,b[0]*h,b[1]*h)
+  if(mode==='demo'){const n=performance.now();for(const i of items)if(i.t){g.globalAlpha=Math.min(1,(n-i.t)/DUR);put(g,i.k,i.x,i.y,i.w,h,w)}g.globalAlpha=1}}}
+function scene(){if(mode==='camera'&&!live())return false;view(sx,S.width,S.height);if(mode==='camera'){track();rx.drawImage(S,0,0)}return true}
+/* a keepsake: the same view painted once more at a larger size, with whatever is still real on top */
+let shotURL=null;
+async function shoot(){if(mode==='camera'&&!live()||lost)return;const f=Math.max(1,Math.min(2.2,1080/Math.min(S.width,S.height))),w=Math.round(S.width*f),h=Math.round(S.height*f),big=mk(w,h),out=mk(w,h),g=out.getContext('2d');
+ view(big.getContext('2d'),w,h);paint(big,st,px-asp/2,-(py+.5),1);g.drawImage(glc,0,0);g.imageSmoothingQuality='high';g.drawImage(over,0,0,w,h);dirty=true;
+ $('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');try{navigator.vibrate?.(30)}catch{}
+ const blob=await new Promise(r=>out.toBlob(r,'image/jpeg',.93));if(!blob)return say(tr('The picture could not be saved. Try again'));
+ const name='paint-by-walking-'+Date.now()+'.jpg',file=new File([blob],name,{type:'image/jpeg'});if(shotURL)URL.revokeObjectURL(shotURL);shotURL=URL.createObjectURL(blob);
+ $('shotPic').src=shotURL;$('shotKeep').href=shotURL;$('shotKeep').download=name;$('shotShare').hidden=!navigator.canShare?.({files:[file]});$('shotShare').onclick=()=>navigator.share({files:[file],title:'Paint by Walking'}).catch(()=>{});$('shot').showModal()}
 const tmp=mk(2,2),tx=tmp.getContext('2d');
 let session=0,lost=false,slow=0,prev=0;
 const DUR=calm?1:1100;
@@ -315,8 +367,11 @@ function finish(){const n=Math.min(glc.width,glc.height),i=items.find(i=>i.t),cx
  while(!save('mls-found',all)){const o=all.slice(0,-1).find(f=>f.big)||all.find(f=>f.pic);if(!o)break;o.big?delete o.big:delete o.pic}
  const total=load('mls-total',all.length-1)+1;save('mls-total',total);
  const key=['mls-round','mls-round-tour'].find(k=>load(k,{}).targets?.some(t=>t.id===target.id)),r=key&&load(key,{targets:[]}),last=r&&r.targets.every(t=>all.some(f=>f.id===t.id&&f.t>=(r.t||0)));
+ if(last)save('mls-rounds',load('mls-rounds',0)+1);
+ for(const[i,b]of[...$('styles').children].entries())if(styleOpen(i))b.classList.remove('locked');
+ const got=freshStyles();$('fresh').hidden=!got.length;$('fresh').textContent=got.map(n=>tr('New style: {name}. Choose it in the camera',{name:n})).join(' ');
  if(last){const b=$('back');b.href='./#collage';b.textContent=tr('See your collage')}
- $('hint').hidden=true;$('msg').classList.add('off');$('win').querySelector('h2').textContent=tr('You painted {thing}',{thing:target.the});$('cheer').textContent=cheerFor(total);$('win').hidden=false;splash($('stage'))}
+ $('hint').hidden=true;$('msg').classList.add('off');$('win').querySelector('h2').textContent=tr('You painted {thing}',{thing:target.the});$('cheer').textContent=cheerFor(total);$('win').hidden=false;$('shutter').hidden=true;splash($('stage'))}
 function snap(i){const h=S.height,w=S.width,k=mk(Math.max(2,i.w*h|0),Math.max(2,i.h*h|0)),c=k.getContext('2d');c.drawImage(i.m,0,0,k.width,k.height);c.globalCompositeOperation='source-in';c.drawImage(RAW,-((i.x-px-i.w/2)*h+w/2),-((i.y-py-i.h/2)*h+h/2));return k}
 
 /* ---------- finding real street things, all on the device ----------
@@ -429,7 +484,7 @@ async function watch(now){
 }
 
 /* ---------- controls ---------- */
-let down=null;$('win').addEventListener('pointerdown',e=>e.stopPropagation());
+let down=null;for(const i of['win','shutter'])$(i).addEventListener('pointerdown',e=>e.stopPropagation());$('shutter').onclick=shoot;$('shotShut').onclick=()=>$('shot').close();
 stage.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,px,py,m:0};stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.m=Math.max(down.m,Math.hypot(dx,dy));if(mode!=='camera'&&down.m>6){px=down.px-dx/H;py=down.py-dy/H;clampPan();dirty=true}});
 stage.addEventListener('pointerup',e=>{if(down&&down.m<12)tap(e.clientX,e.clientY);down=null});
@@ -437,7 +492,7 @@ stage.addEventListener('pointercancel',()=>down=null);
 stage.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d&&mode!=='camera'){px+=d[0]*.12;py+=d[1]*.12;clampPan();dirty=true;e.preventDefault()}});
 $('hint').onclick=()=>{if(done){deal();if(mode==='photo')findInPhoto();else say(mode==='camera'?tr('Keep looking'):tr('The real things have moved'));return}if(!near()){say(mode==='camera'?tr('Nothing spotted here yet. Point at a bench, a bin, a sign or a pole'):tr('There is nothing to find here'));return}hintT=performance.now()+2500;dirty=true};
 const press=(id,i)=>{for(const[k,b]of[...$(id).children].entries())if(b.tagName==='BUTTON'&&!b.id)b.setAttribute('aria-pressed',k===i)};
-$('styles').append(...STYLES.map((n,i)=>{const b=document.createElement('button');const sw=document.createElement('i');sw.style.background=['repeating-linear-gradient(100deg,#ff9d86 0 5px,#ffcdb8 5px 9px,#8a5a9c 9px 13px,#7fb069 13px 18px)','conic-gradient(from 20deg at 40% 60%,#d8432e 0 70deg,#ffcdb8 0 150deg,#0f7f74 0 220deg,#f58fae 0 300deg,#8a5a9c 0)','linear-gradient(90deg,#f58fae 0 33%,#ffe2cf 0 66%,#7fb069 0)'][i];b.append(sw,n);b.onclick=()=>{st=i;save('mls-style',i);press('styles',i);dirty=true};return b}));
+$('styles').append(...STYLES.map((n,i)=>{const b=document.createElement('button');const sw=document.createElement('i');sw.style.background=['repeating-linear-gradient(100deg,#ff9d86 0 5px,#ffcdb8 5px 9px,#8a5a9c 9px 13px,#7fb069 13px 18px)','conic-gradient(from 20deg at 40% 60%,#d8432e 0 70deg,#ffcdb8 0 150deg,#0f7f74 0 220deg,#f58fae 0 300deg,#8a5a9c 0)','linear-gradient(90deg,#f58fae 0 33%,#ffe2cf 0 66%,#7fb069 0)','repeating-linear-gradient(120deg,#55555f 0 1px,#fbf8f1 1px 5px)','linear-gradient(90deg,#140a26 0 12%,#ff2a8c 0 18%,#140a26 0 42%,#1fe0ff 0 48%,#140a26 0 74%,#45ff8d 0 80%,#140a26 0)'][i];b.append(sw,n);if(!styleOpen(i)){b.classList.add('locked');b.setAttribute('aria-label',n+'. '+tr(LOCKED[i].how))}b.onclick=()=>{if(!styleOpen(i)){say(tr(LOCKED[i].how),5000);return}st=i;b.scrollIntoView({block:'nearest',inline:'center'});save('mls-style',i);press('styles',i);dirty=true};return b}));
 const SRC=[['demo',tr('Drawn street'),()=>go('demo')],['camera',tr('Camera'),cam],['photo',tr('My photo'),()=>$('file').click()]];
 if(target){const head=()=>document.querySelector('h1').textContent=hushed()?tr('What stayed real?'):tr('Find {thing}',{thing:target.the});head();const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('Back to the map');const no=document.createElement('button');no.id='gone';no.textContent=tr('It is not here');no.hidden=hushed();no.onclick=notHere;$('sources').style.gridTemplateColumns='repeat(auto-fit,minmax(120px,1fr))';$('sources').append(a,no);$('hint').hidden=!hushed();$('hint').onclick=()=>{target.hint=1;for(const k of['mls-round','mls-round-way']){const r=load(k,{targets:[]}),t=r.targets.find(t=>t.id===target.id);if(t){t.hint=1;save(k,r)}}$('hint').hidden=true;$('gone').hidden=false;head();say(tr('Hint: {thing}',{thing:target.the}),7000)};$('items').hidden=true}
 else $('sources').append(...SRC.map(([,n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;return b}));
@@ -461,7 +516,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 /* ---------- start ---------- */
 if(!gl)say(tr('This browser doesn\'t support the graphics the game needs. Try another one'),1e6);
 else{
- glInit();size();st=load('mls-style',0);press('styles',st);go('demo');if(target)setTimeout(cam);else{const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('To the map');a.style.gridColumn='1/-1';$('sources').append(a)}
+ glInit();size();st=load('mls-style',0);if(!styleOpen(st))st=0;press('styles',st);$('styles').children[st].scrollIntoView({block:'nearest',inline:'center'});go('demo');if(target)setTimeout(cam);else{const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('To the map');a.style.gridColumn='1/-1';$('sources').append(a)}
  const ro=new ResizeObserver(size);ro.observe(stage);
  glc.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});glc.addEventListener('webglcontextrestored',()=>{glInit();lost=false;size()});
  addEventListener('pagehide',stop);

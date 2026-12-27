@@ -15,7 +15,7 @@ Three ways to play: **Sporty**, a hunt near home where the map shows three areas
 - `index.html`, `map.js`: the menu, the map, rounds, walking distance
 - `mapstyle.js`: how the map is drawn, empty and painted
 - `hero.js`: the menu picture
-- `party.js`: encouragement and the collage at the end of a walk
+- `party.js`: encouragement, styles earned by walking, and the collage at the end of a walk
 - `camera.html`: the painting styles, recognition, and free play
 - `lang.js`: languages and the light/dark setting. To add a language, add its block here
 - `style.css`, `icons/`: shared look, logo and app icons

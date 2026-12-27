@@ -13,6 +13,13 @@ const CHEERS=['Sharp eye!','Another corner in colour','Spot on!','The street loo
 const TOTALS={1:'Your very first painting!',5:'Five paintings already!',10:'Ten paintings. You are an artist!',25:'Twenty-five paintings. A real collection!',50:'Fifty paintings. That is a museum!',100:'One hundred paintings. Incredible!'};
 const cheerFor=total=>tr(TOTALS[total]||CHEERS[total%CHEERS.length]);
 
+/* ---------- styles earned by walking (never sold): opened by finishing rounds or painting enough ---------- */
+const kept=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const LOCKED={3:{name:'Pencil',how:'Pencil opens when you finish your first round',ok:()=>kept('mls-rounds',0)>=1},4:{name:'Neon',how:'Neon opens after 10 paintings',ok:()=>kept('mls-total',0)>=10}};
+const styleOpen=i=>!LOCKED[i]||kept('mls-test',false)===true||LOCKED[i].ok();
+/* names of styles that were just earned, told once */
+function freshStyles(){const told=kept('mls-told',[]),now=Object.keys(LOCKED).filter(i=>LOCKED[i].ok()&&!told.includes(i));if(now.length)try{localStorage.setItem('mls-told',JSON.stringify([...told,...now]))}catch{}return now.map(i=>tr(LOCKED[i].name))}
+
 /* ---------- the collage: one sheet divided like the logo, each part holding the painting from one place ---------- */
 const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
 const SHEETS={
