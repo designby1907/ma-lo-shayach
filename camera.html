@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Paint by Walking</title>
-<script src="lang.js?v=b6f10943"></script>
-<script src="party.js?v=f5ffd0d4"></script>
+<script src="lang.js?v=bace8608"></script>
+<script src="party.js?v=c5b63635"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=e38580c5">
+<link rel="stylesheet" href="style.css?v=59372667">
 <style>
 #stage{overflow:hidden;touch-action:none;cursor:grab;background:#e9dfe2}
 #stage:focus-visible{outline:4px solid var(--teal);outline-offset:-4px}
@@ -24,12 +24,7 @@ h1{font-size:26px}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .row button{padding-inline:4px;font-size:16px}
 button[aria-pressed=true]{background:var(--coral);color:var(--on)}
-#styles button{min-height:62px;gap:3px;font-size:15px}
-#styles{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(106px,1fr);overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
-#styles .locked{border-style:dashed;opacity:.72;position:relative}#styles .locked i{filter:grayscale(1) opacity(.45)}
-#styles .locked::after{content:'';position:absolute;top:9px;left:calc(50% - 8px);width:16px;height:18px;background:var(--ink);-webkit-mask:var(--lock) center/contain no-repeat;mask:var(--lock) center/contain no-repeat;--lock:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 18'%3E%3Cpath d='M3 8V5a5 5 0 0 1 10 0v3h1v9H2V8zm2.500 0h5V5a2.500 2.500 0 0 0-5 0z'/%3E%3C/svg%3E")}
 #win .new{background:var(--blush);border:2.5px dashed var(--coral);border-radius:14px;padding:8px 12px;font-weight:600}
-#styles i{display:block;width:100%;height:18px;border-radius:7px;border:2px solid var(--ink)}
 #shutter{position:absolute;z-index:5;bottom:14px;inset-inline:0;margin:auto;width:62px;height:62px;padding:0;border-radius:50%;border-width:3px;touch-action:manipulation}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}#flash.go{animation:flash .45s ease-out}@keyframes flash{from{opacity:.85}to{opacity:0}}
 #shot{border:3px solid var(--ink);border-radius:20px;background:var(--board);color:var(--ink);padding:14px;width:min(420px,calc(100% - 28px));max-height:calc(100% - 24px);overflow-y:auto}#shot::backdrop{background:#1a1218bb}
@@ -54,7 +49,7 @@ button[aria-pressed=true]{background:var(--coral);color:var(--on)}
 </main>
 <section id="panel">
 <div class="top"><h1 data-t>Free play</h1><ul id="items" aria-label="Things to find" data-tl></ul><button id="hint" data-t>Hint</button></div>
-<div class="row" id="styles" role="group" aria-label="Style" data-tl></div>
+<div class="styles" id="styles" role="group" aria-label="Style" data-tl></div>
 <div class="row" id="sources" role="group" aria-label="What to paint" data-tl></div>
 </section>
 <dialog id="shot"><img id="shotPic" alt="The painting you just took" data-ta><div class="acts"><button id="shotShare" class="main" data-t>Share</button><a class="btn" id="shotKeep" data-t>Save picture</a><button id="shotShut" data-t>Close</button></div></dialog>
@@ -65,7 +60,6 @@ translatePage();
 const $=i=>document.getElementById(i), stage=$('stage'), glc=$('paint'), over=$('over'), ox=over.getContext('2d');
 const mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const STYLES=[tr('Impressionism'),tr('Cubism'),tr('Anime'),tr('Pencil'),tr('Neon')];
 
 /* ---------- target mode: the map sent us here to find one known thing (camera.html#<place id>) ---------- */
 const HOUSE=[2,26,85];
@@ -493,7 +487,7 @@ stage.addEventListener('pointercancel',()=>down=null);
 stage.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d&&mode!=='camera'){px+=d[0]*.12;py+=d[1]*.12;clampPan();dirty=true;e.preventDefault()}});
 $('hint').onclick=()=>{if(done){deal();if(mode==='photo')findInPhoto();else say(mode==='camera'?tr('Keep looking'):tr('The real things have moved'));return}if(!near()){say(mode==='camera'?tr('Nothing spotted here yet. Point at a bench, a bin, a sign or a pole'):tr('There is nothing to find here'));return}hintT=performance.now()+2500;dirty=true};
 const press=(id,i)=>{for(const[k,b]of[...$(id).children].entries())if(b.tagName==='BUTTON'&&!b.id)b.setAttribute('aria-pressed',k===i)};
-$('styles').append(...STYLES.map((n,i)=>{const b=document.createElement('button');const sw=document.createElement('i');sw.style.background=['repeating-linear-gradient(100deg,#ff9d86 0 5px,#ffcdb8 5px 9px,#8a5a9c 9px 13px,#7fb069 13px 18px)','conic-gradient(from 20deg at 40% 60%,#d8432e 0 70deg,#ffcdb8 0 150deg,#0f7f74 0 220deg,#f58fae 0 300deg,#8a5a9c 0)','linear-gradient(90deg,#f58fae 0 33%,#ffe2cf 0 66%,#7fb069 0)','repeating-linear-gradient(120deg,#55555f 0 1px,#fbf8f1 1px 5px)','linear-gradient(90deg,#140a26 0 12%,#ff2a8c 0 18%,#140a26 0 42%,#1fe0ff 0 48%,#140a26 0 74%,#45ff8d 0 80%,#140a26 0)'][i];b.append(sw,n);if(!styleOpen(i)){b.classList.add('locked');b.setAttribute('aria-label',n+'. '+tr(LOCKED[i].how))}b.onclick=()=>{if(!styleOpen(i)){say(tr(LOCKED[i].how),5000);return}st=i;b.scrollIntoView({block:'nearest',inline:'center'});save('mls-style',i);press('styles',i);dirty=true};return b}));
+fillStyles($('styles'),i=>{st=i;press('styles',i);dirty=true},t=>say(t,5000));
 const SRC=[['demo',tr('Drawn street'),()=>go('demo')],['camera',tr('Camera'),cam],['photo',tr('My photo'),()=>$('file').click()]];
 if(target){const head=()=>document.querySelector('h1').textContent=hushed()?tr('What stayed real?'):tr('Find {thing}',{thing:target.the});head();const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('Back to the map');const no=document.createElement('button');no.id='gone';no.textContent=tr('It is not here');no.hidden=hushed();no.onclick=notHere;$('sources').style.gridTemplateColumns='repeat(auto-fit,minmax(120px,1fr))';$('sources').append(a,no);$('hint').hidden=!hushed();$('hint').onclick=()=>{target.hint=1;for(const k of['mls-round','mls-round-way']){const r=load(k,{targets:[]}),t=r.targets.find(t=>t.id===target.id);if(t){t.hint=1;save(k,r)}}$('hint').hidden=true;$('gone').hidden=false;head();say(tr('Hint: {thing}',{thing:target.the}),7000)};$('items').hidden=true}
 else $('sources').append(...SRC.map(([,n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;return b}));

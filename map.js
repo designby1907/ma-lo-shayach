@@ -18,6 +18,8 @@ const MODES={
  way:{key:'mls-round-way',stops:5,near:30,shortest:250,longest:6000}};
 for(const m of Object.values(MODES))Object.assign(m,{r:80,paint:125,gap:170,leg:350,slack:110});MODES.tour.r=270;
 /* test walks: opening the site once with #test makes everything close together, on this phone only, until switched off in the menu */
+/* opening the link while the game is already open changes only the hash, so start over then */
+addEventListener('hashchange',()=>{if(location.hash==='#test')location.reload()});
 if(location.hash==='#test'){save('mls-test',true);history.replaceState(null,'',location.pathname+location.search)}
 const TEST=load('mls-test',false);
 if(TEST){Object.assign(MODES.sport,{min:15,max:260,ideal:60,apart:45,r:35});Object.assign(MODES.tour,{min:15,max:700,ideal:120,apart:60,r:50,near:35});Object.assign(MODES.way,{shortest:60,gap:45,leg:80,slack:50,r:35});for(const m of Object.values(MODES))m.paint=45}
@@ -39,6 +41,9 @@ let mt;function say(t,ms=5000){const m=$('msg');m.textContent=t;m.classList.remo
 /* ---------- the map is the colouring sheet: empty outlines wait for paint, and walking there fills them ---------- */
 const map=L.map('map',{zoomControl:false,zoomAnimation:false,zoomSnap:.25,minZoom:12,maxZoom:19}).setView([32.0637,34.7735],15);
 map.attributionControl.setPrefix(false);
+/* the panel under the map grows and shrinks: tell the map, or things end up hidden behind it */
+new ResizeObserver(()=>map.invalidateSize({pan:false})).observe($('map'));
+function frame(points,o){map.invalidateSize({pan:false});map.fitBounds(points,{paddingTopLeft:[48,170],paddingBottomRight:[48,60],...o})}
 for(const[n,z]of[['grey',200],['color',201]])map.createPane(n).style.zIndex=z;
 maplibregl.setRTLTextPlugin(new URL('vendor/maplibre/mapbox-gl-rtl-text.js',location.href).href,true).catch(()=>{});
 /* the sheet is always there; the painted street is added on top once something was found */
@@ -90,7 +95,7 @@ function panel(){
  else{const d=dist(me,spot(t)),ok=(t.z?t.r:M.near)+Math.min(acc,t.z?15:25);on=d<=ok;txt=on?tr('Open the camera'):tr('{d} until the camera opens',{d:metres(Math.max(10,d-ok))})}
  c.dataset.act='';if(me&&!busy&&!on&&(complete()||round.arrived&&painted().length)){c.dataset.act='collage';txt=tr('See your collage');on=true}
  c.textContent=txt;c.disabled=!on}
-function choosePlace(t){pick(t.id);follow=false;$('here').hidden=!me;me?map.fitBounds([[me.lat,me.lon],[spot(t).lat,spot(t).lon]],{paddingTopLeft:[50,90],paddingBottomRight:[50,50],maxZoom:18}):map.setView([spot(t).lat,spot(t).lon],17)}
+function choosePlace(t){pick(t.id);follow=false;$('here').hidden=!me;me?frame([[me.lat,me.lon],[spot(t).lat,spot(t).lon]],{paddingTopLeft:[48,100],maxZoom:18}):map.setView([spot(t).lat,spot(t).lon],17)}
 $('hint').onclick=()=>{const t=round.targets.find(t=>t.id===sel);if(!t)return;t.hint=1;save(M.key,round);pinsNow();panel();say(tr('Hint: {thing}',{thing:label(t)}),7000)};
 $('cam').onclick=()=>{if(picking)return newRound(true);if($('cam').dataset.act==='collage')return showCollage();ses.set('mls-at',{...me,acc});if(sim)ses.set('mls-sim-at',me);location.href='camera.html#'+encodeURIComponent(sel)};
 $('here').onclick=()=>{follow=true;$('here').hidden=true;map.setView([me.lat,me.lon],17)};
@@ -168,7 +173,7 @@ async function newRound(byHand){if(busy||!me)return;const k=mode+cell(me.lat)+',
  try{const t=mode==='way'?chooseWay([...await around(),...mine]):choose([...await around(),...(mode==='tour'?[]:mine)]);const to=mode==='way'?{dest:goal}:{};picking=false;round={...to,test:TEST,v:3,day:day(),t:Date.now(),targets:t};
   if(!t.length)say(mode==='way'?tr('Nothing is mapped along this way. Have a good walk, or choose another destination'):mode==='tour'?tr('No sights are mapped around here. Try the sporty walk'):tr('Nothing is mapped nearby. Next to a bench or a drinking fountain, press Add a thing'),9000);
   else say(mode!=='tour'?tr('Somewhere in each outlined area, one thing stayed real. Go and look'):t.length===1?tr('One thing is waiting nearby'):tr('{n} things are waiting nearby. Start with the closest',{n:t.length}));
-  save(M.key,round);sel=null;pick(t[0]?.id??null);if(t.length||round.dest)map.fitBounds([[me.lat,me.lon],...(round.dest?[[round.dest.lat,round.dest.lon]]:[]),...t.map(p=>[spot(p).lat,spot(p).lon])],{paddingTopLeft:[50,100],paddingBottomRight:[50,50],maxZoom:17}),follow=false,$('here').hidden=false
+  save(M.key,round);sel=null;pick(t[0]?.id??null);if(t.length||round.dest)busy=false,panel(),frame([[me.lat,me.lon],...(round.dest?[[round.dest.lat,round.dest.lon]]:[]),...t.map(p=>[spot(p).lat,spot(p).lon])],{maxZoom:17}),follow=false,$('here').hidden=false
  }catch(e){console.warn(e);if(byHand||!round.targets.length)say(tr('The map server is busy. Try a new round in a minute'),9000)}
  finally{busy=false;panel()}}
 $('fresh').onclick=()=>me?mode==='way'?pickDest():newRound(true):say(tr('Waiting for your location'));
@@ -178,7 +183,7 @@ function addThing(k){$('adder').close();const p={id:'m'+Date.now(),kind:k,...me}
  round.v=3;round.day=day();round.targets=[p,...round.targets.filter(t=>!isFound(t))].slice(0,M.stops).map((t,i)=>({...t,c:i}));save(M.key,round);pick(p.id);say(tr('Added to your map. You can open the camera'))}
 
 /* ---------- menu: language and way of playing, asked once and kept ---------- */
-function openMenu(){$('menu').hidden=false;$('testRow').hidden=!TEST;$('back').hidden=!started;$('add').hidden=!started||mode!=='sport';$('sim').checked=sim;for(const m in MODES)$(m).classList.toggle('on',m===mode);drawHero($('hero'))}
+function openMenu(){$('styleNote').hidden=true;fillStyles($('styles'),()=>$('styleNote').hidden=true,t=>{$('styleNote').textContent=t;$('styleNote').hidden=false});$('menu').hidden=false;$('testRow').hidden=!TEST;$('back').hidden=!started;$('add').hidden=!started||mode!=='sport';$('sim').checked=sim;for(const m in MODES)$(m).classList.toggle('on',m===mode);drawHero($('hero'))}
 $('open').onclick=openMenu;$('back').onclick=()=>$('menu').hidden=true;
 $('langs').append(...Object.entries(LANGUAGES).map(([k,l])=>{const b=el('button',{textContent:l.name,lang:k,onclick:()=>{if(k===LANG)return;setLanguage(k);ses.set('mls-menu',1);location.reload()}});b.setAttribute('aria-pressed',k===LANG);return b}));
 function showTheme(){for(const k of['light','dark'])$(k).setAttribute('aria-pressed',k===theme())}showTheme();

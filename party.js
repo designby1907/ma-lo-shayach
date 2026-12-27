@@ -17,6 +17,11 @@ const cheerFor=total=>tr(TOTALS[total]||CHEERS[total%CHEERS.length]);
 const kept=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const LOCKED={3:{name:'Pencil',how:'Pencil opens when you finish your first round',ok:()=>kept('mls-rounds',0)>=1},4:{name:'Neon',how:'Neon opens after 10 paintings',ok:()=>kept('mls-total',0)>=10}};
 const styleOpen=i=>!LOCKED[i]||kept('mls-test',false)===true||LOCKED[i].ok();
+const STYLES=['Impressionism','Cubism','Anime','Pencil','Neon'].map(n=>tr(n)),SWATCH=['repeating-linear-gradient(100deg,#ff9d86 0 5px,#ffcdb8 5px 9px,#8a5a9c 9px 13px,#7fb069 13px 18px)','conic-gradient(from 20deg at 40% 60%,#d8432e 0 70deg,#ffcdb8 0 150deg,#0f7f74 0 220deg,#f58fae 0 300deg,#8a5a9c 0)','linear-gradient(90deg,#f58fae 0 33%,#ffe2cf 0 66%,#7fb069 0)','repeating-linear-gradient(120deg,#55555f 0 1px,#fbf8f1 1px 5px)','linear-gradient(90deg,#140a26 0 12%,#ff2a8c 0 18%,#140a26 0 42%,#1fe0ff 0 48%,#140a26 0 74%,#45ff8d 0 80%,#140a26 0)'];
+/* the same picker in the menu and in the camera; the choice is kept */
+function fillStyles(box,chosen,explain){box.replaceChildren(...STYLES.map((n,i)=>{const b=document.createElement('button'),sw=document.createElement('i');b.type='button';sw.style.background=SWATCH[i];b.append(sw,n);b.setAttribute('aria-pressed',i===kept('mls-style',0));
+ if(!styleOpen(i)){b.classList.add('locked');b.setAttribute('aria-label',n+'. '+tr(LOCKED[i].how))}
+ b.onclick=()=>{if(!styleOpen(i))return explain(tr(LOCKED[i].how));try{localStorage.setItem('mls-style',i)}catch{}for(const c of box.children)c.setAttribute('aria-pressed',c===b);b.scrollIntoView({block:'nearest',inline:'center'});chosen(i)};return b}))}
 /* names of styles that were just earned, told once */
 function freshStyles(){const told=kept('mls-told',[]),now=Object.keys(LOCKED).filter(i=>LOCKED[i].ok()&&!told.includes(i));if(now.length)try{localStorage.setItem('mls-told',JSON.stringify([...told,...now]))}catch{}return now.map(i=>tr(LOCKED[i].name))}
 

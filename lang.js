@@ -84,6 +84,7 @@ he:{name:'עברית',dir:'rtl',words:{
  "Take a picture": "צילום תמונה",
  "The painting you just took": "הציור שצילמתם עכשיו",
  "The picture could not be saved. Try again": "התמונה לא נשמרה. נסו שוב",
+ "Painting style": "סגנון הציור",
  "Again": "שוב",
  "Anime": "אנימה",
  "Artwork": "יצירת אומנות",
