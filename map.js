@@ -188,12 +188,15 @@ $('open').onclick=openMenu;$('back').onclick=()=>$('menu').hidden=true;
 $('langs').append(...Object.entries(LANGUAGES).map(([k,l])=>{const b=el('button',{textContent:l.name,lang:k,onclick:()=>{if(k===LANG)return;setLanguage(k);ses.set('mls-menu',1);location.reload()}});b.setAttribute('aria-pressed',k===LANG);return b}));
 function showTheme(){for(const k of['light','dark'])$(k).setAttribute('aria-pressed',k===theme())}showTheme();
 for(const k of['light','dark'])$(k).onclick=()=>{setTheme(k,true);showTheme();redraw();drawHero($('hero'));if(started){pinsNow();panel()}};
-for(const m in MODES)$(m).onclick=()=>{const same=m===mode&&$('sim').checked===sim;save('mls-mode',m);ses.set('mls-sim',$('sim').checked);setLanguage(LANG);if(started){if(same)return $('menu').hidden=true;return location.reload()}begin(m,$('sim').checked)};
+/* someone who never played sees a short example first, then lands in the mode they chose */
+const novice=()=>!TEST&&!load('mls-learned',false)&&!found.length;
+$('now').onclick=()=>{setLanguage(LANG);location.href='camera.html#here'};
+for(const m in MODES)$(m).onclick=()=>{if(novice()){save('mls-mode',m);ses.set('mls-sim',$('sim').checked);setLanguage(LANG);location.href='camera.html#learn';return}const same=m===mode&&$('sim').checked===sim;save('mls-mode',m);ses.set('mls-sim',$('sim').checked);setLanguage(LANG);if(started){if(same)return $('menu').hidden=true;return location.reload()}begin(m,$('sim').checked)};
 function begin(m,s){started=true;mode=m;sim=s;M=MODES[m];round=load(M.key,{targets:[]});if(m==='sport'&&round.v!==3)round={targets:[]};if(!!round.test!==TEST)round={targets:[]};$('menu').hidden=true;if(ses.get('mls-dropped')){ses.set('mls-dropped',0);setTimeout(()=>say(tr('Thanks. That place is off your map')),600)}
  round.targets=round.targets.map((t,i)=>({...t,c:t.c??i}));sel=round.targets.find(t=>!isFound(t))?.id??null;showWalk();pinsNow();panel();
  if(round.targets.length&&round.targets.every(isFound)){if(location.hash==='#collage')showCollage();else say(tr('The whole round is painted. You can start a new one'))}if(location.hash)history.replaceState(null,'',location.pathname+location.search);locate()}
 $('test').onchange=()=>{save('mls-test',false);ses.set('mls-menu',1);location.reload()};
-const again=ses.get('mls-menu');ses.set('mls-menu',0);
+const again=ses.get('mls-menu')||location.hash==='#menu';ses.set('mls-menu',0);if(location.hash==='#menu')history.replaceState(null,'',location.pathname+location.search);
 if(mode&&!again)begin(mode,sim);else openMenu();
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }

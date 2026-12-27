@@ -6,7 +6,7 @@ Play: https://designby1907.github.io/paint-by-walking/
 
 A walking game for the phone browser, in Hebrew and English. The neighbourhood map is grey. Each round picks real things nearby (an artwork, a fountain, a special building, a tree, a bench). Walk to one, open the camera, and find it: the street turns into a painting and only that thing stays real. Tap it, it joins the painting, and that part of the map fills with colour.
 
-Three ways to play: **Sporty**, a hunt near home where the map shows three areas but not what hides in them (ask for a hint if you need one), **Tourist**, a route between five sights, and **On the way**, where you choose a destination and hunt along the walk.
+Four ways to play: **Sporty**, a hunt near home where the map shows three areas but not what hides in them (ask for a hint if you need one), **Tourist**, a route between five sights, and **On the way**, where you choose a destination and hunt along the walk. **Right here** needs no map: open the camera and find five things around you. New players see a short example first.
 
 משחק הליכה לדפדפן בטלפון, בעברית ובאנגלית. מפת השכונה אפורה, וכל חפץ אמיתי שמוצאים צובע חלק ממנה.
 
@@ -16,7 +16,7 @@ Three ways to play: **Sporty**, a hunt near home where the map shows three areas
 - `mapstyle.js`: how the map is drawn, empty and painted
 - `hero.js`: the menu picture
 - `party.js`: encouragement, styles earned by walking, and the collage at the end of a walk
-- `camera.html`: the painting styles, recognition, and free play
+- `camera.html`: the painting styles, recognition, the example (`#learn`) and Right here (`#here`)
 - `lang.js`: languages and the light/dark setting. To add a language, add its block here
 - `style.css`, `icons/`: shared look, logo and app icons
 - `model/`, `vendor/`: recognition models, libraries and fonts
