@@ -432,7 +432,10 @@ const covers=(o,[x,y])=>o.v[Math.min(Q-1,y*Q|0)*Q+Math.min(Q-1,x*Q|0)]>.5;
 function overlap(a,b){let i=0,s=0,t=0;for(let k=0;k<a.length;k++){const p=a[k]>.5,q=b[k]>.5;s+=p;t+=q;i+=p&&q}return i/Math.max(1,Math.min(s,t))}
 /* does the outlined shape look like the thing at all, or is it just wall, road or sky? */
 function plausible(u){if(!target||target.any||target.tap||!backMap)return true;let n=0,b=0,t=0;for(let i=0;i<u.length;i++)if(u[i]>.5){n++;b+=backMap[i];t+=thingMap[i]}if(!n)return true;b/=n;t/=n;return target.big?t>.3:!(b>.75&&t<.1)}
-async function complete(c,lv,sure){const v=await wholeAt(c.p,lv);let a=0;for(const z of v)a+=z>.5;const huge=a>Q*Q*(target?.big?.9:.4),u=new Float32Array(Q*Q);/* one tree, not the whole wood; one building, not the whole street */
+/* step 2 sometimes swallows the wall behind a lamp, or the whole building behind its sign. Then keep only the piece we were sure of, or nothing */
+const share=(u,m)=>{let n=0,s=0;for(let i=0;i<u.length;i++)if(u[i]>.5){n++;s+=m[i]}return n?s/n:0},sizeOf=u=>{let n=0;for(const z of u)n+=z>.5;return n/(Q*Q)};
+function unswallow(v,g){if(!backMap||target?.big||target?.tap||!(sizeOf(g)>0)||!(share(v,backMap)>.75&&share(v,thingMap)<.2))return v;return share(g,thingMap)>=.4&&sizeOf(g)>=.01?Float32Array.from(g):null}
+async function complete(c,lv,sure){const v=unswallow(await wholeAt(c.p,lv),c.g);if(!v){c.wrong=true;return null}let a=0;for(const z of v)a+=z>.5;const huge=a>Q*Q*(target?.big?.9:.4),u=new Float32Array(Q*Q);/* one tree, not the whole wood; one building, not the whole street */
  const alone=target?.big&&a>Q*Q*.007;for(let i=0;i<u.length;i++)u[i]=alone?v[i]:huge?c.g[i]:Math.max(v[i],c.g[i]);
  let all=0,hum=0;for(let i=0;i<u.length;i++)if(u[i]>.5){all++;if(people[i]){hum++;u[i]=0}}
  if(hum>all*.4)return null;
