@@ -4,9 +4,9 @@
 
 Play: https://designby1907.github.io/paint-by-walking/
 
-A walking game for the phone browser, in Hebrew and English. The neighbourhood map is grey. Each round picks three real things nearby (a bench, a drinking fountain, a bin, an artwork). Walk to one, open the camera, and find it: the street turns into a painting and only that thing stays real. Tap it, it joins the painting, and that part of the map fills with colour.
+A walking game for the phone browser, in Hebrew and English. The neighbourhood map is grey. Each round picks real things nearby (an artwork, a fountain, a special building, a tree, a bench). Walk to one, open the camera, and find it: the street turns into a painting and only that thing stays real. Tap it, it joins the painting, and that part of the map fills with colour.
 
-Two ways to play: **Sporty**, a short walk between three everyday things near home, and **Tourist**, a route between five sights.
+Three ways to play: **Sporty**, a hunt near home where the map shows three areas but not what hides in them (ask for a hint if you need one), **Tourist**, a route between five sights, and **On the way**, where you choose a destination and hunt along the walk.
 
 משחק הליכה לדפדפן בטלפון, בעברית ובאנגלית. מפת השכונה אפורה, וכל חפץ אמיתי שמוצאים צובע חלק ממנה.
 

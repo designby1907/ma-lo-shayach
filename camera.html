@@ -53,6 +53,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const STYLES=[tr('Impressionism'),tr('Cubism'),tr('Anime')];
 
 /* ---------- target mode: the map sent us here to find one known thing (camera.html#<place id>) ---------- */
+const HOUSE=[2,26,85];
 const KINDS={
  bench:{the:tr('the bench'),cls:[70,20,31]},
  drinking_water:{the:tr('the drinking fountain'),cls:[105,48,133,139,112,94,43]},
@@ -61,11 +62,12 @@ const KINDS={
  artwork:{the:tr('the artwork'),cls:[133,23,44,105]},
  memorial:{the:tr('the memorial'),cls:[133,43,44]},
  bicycle_parking:{the:tr('the bike rack'),cls:[128]},
- /* buildings and sights: too varied to recognise, so the player points at them */
- museum:{the:tr('the museum'),cls:[133],tap:1},historic:{the:tr('the historic place'),cls:[133],tap:1},sight:{the:tr('the sight'),cls:[133],tap:1}};
+ /* big things. In the tourist mode the player points at them; in a hunt any building or tree is recognised, and the compass checks the direction */
+ museum:{the:tr('the museum'),cls:HOUSE,big:1},historic:{the:tr('the historic place'),cls:HOUSE,big:1},sight:{the:tr('the sight'),cls:HOUSE,big:1},building:{the:tr('the special building'),cls:HOUSE,big:1},tree:{the:tr('the tree'),cls:[5,73],big:1}};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-const target=(()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id)return null;const t=['mls-round','mls-round-tour'].flatMap(k=>load(k,{}).targets||[]).find(t=>t.id===id);return t&&KINDS[t.kind]?{...t,...KINDS[t.kind],...(t.name?{the:t.name[LANG]||t.name.any}:{})}:null})();
+const target=(()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id)return null;const t=['mls-round','mls-round-tour','mls-round-way'].flatMap(k=>load(k,{}).targets||[]).find(t=>t.id===id);return t&&KINDS[t.kind]?{...t,...KINDS[t.kind],...(t.name?{the:t.name[LANG]||t.name.any}:{}),tap:!t.z&&KINDS[t.kind].big}:null})();
 
+const hushed=()=>!!target?.z&&!target.hint;
 /* ---------- real street things for the drawn street, 200x200 box ---------- */
 const P=(c,d,f,s,w)=>{const p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.strokeStyle=s;c.lineWidth=w||8;c.lineCap=c.lineJoin='round';c.stroke(p)}};
 const G=(c,x0,y0,x1,y1,...s)=>{const g=c.createLinearGradient(x0,y0,x1,y1);s.forEach((v,i)=>g.addColorStop(i/(s.length-1),v));return g};
@@ -280,11 +282,17 @@ function frame(now){
 const near=()=>items.filter(i=>!i.t&&i.show).sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py))[0];
 function tap(cx,cy){
  const b=stage.getBoundingClientRect(),x=(cx-b.left-W/2)/H+px,y=(cy-b.top-H/2)/H+py;
- const pad=28/H,i=items.filter(i=>!i.t&&i.show&&Math.abs(i.x-x)<Math.max(i.w/2,24/H)+(i.m?pad:0)&&Math.abs(i.y-y)<Math.max(i.h/2,24/H)+(i.m?pad:0)).sort((a,c)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(c.x-x,c.y-y))[0];if(!i&&target&&!done&&live()&&net){byHand((cx-b.left)/W,(cy-b.top)/H);return}if(!i||done)return;
+ const pad=28/H,i=items.filter(i=>!i.t&&i.show&&Math.abs(i.x-x)<Math.max(i.w/2,24/H)+(i.m?pad:0)&&Math.abs(i.y-y)<Math.max(i.h/2,24/H)+(i.m?pad:0)).sort((a,c)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(c.x-x,c.y-y))[0];if(!i&&target&&hushed()&&!done){say(tr('That is part of the painting. Look for what stayed real, or ask for a hint'));return}if(!i&&target&&!done&&live()&&net){byHand((cx-b.left)/W,(cy-b.top)/H);return}if(!i||done)return;
  if(mode==='camera')i.k=snap(i);
  i.t=performance.now();dirty=true;list();const left=goal-items.filter(i=>i.t).length,name=i.o!==undefined?OBJ[i.o].n:i.n;
  if(left>0)say(left===1?tr('{thing} the painting. One to go',{thing:name}):tr('{thing} the painting. {n} to go',{thing:name,n:left}));else if(target){done=true;items=items.filter(i=>i.t);setTimeout(finish,DUR+500)}else{done=true;$('hint').textContent=tr('Again');say(tr('The painting is complete. Everything belongs'),8000)}
 }
+/* is the camera turned toward the place on the map? Without a compass or a location, trust the player */
+let heading=null,here=null;
+if(target?.big&&target.z){here=(()=>{try{return sessionStorage.getItem('mls-sim')==='true'?null:JSON.parse(sessionStorage.getItem('mls-at'))}catch{return null}})();
+ if(here){addEventListener('deviceorientationabsolute',e=>{if(e.alpha===null)return;const[a,b,g]=[e.alpha,e.beta,e.gamma].map(v=>v*Math.PI/180),x=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g),y=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);heading=Math.atan2(x,y)});
+  navigator.geolocation?.watchPosition(p=>here={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy},()=>{},{enableHighAccuracy:true,maximumAge:5000})}}
+function facing(){if(heading===null||!here)return true;const y=(target.lat-here.lat)*111320,x=(target.lon-here.lon)*111320*Math.cos(here.lat*Math.PI/180),d=Math.hypot(x,y);let e=Math.abs(Math.atan2(x,y)-heading)%(2*Math.PI);if(e>Math.PI)e=2*Math.PI-e;return e<.7+Math.atan2((here.acc||10)+8,Math.max(d,1))}
 /* the person points at the thing themselves when the phone does not recognise it */
 async function byHand(fx,fy){if(looking)return void setTimeout(()=>!done&&!looking&&byHand(fx,fy),300);looking=true;const X=px,Y=py,A=asp,g=session;
  try{const lv=levels(RAW);if(target.tap)await pieces(RAW,lv);bx.drawImage(RAW,0,0,M,M);const o=await complete({p:[fx,fy],g:new Uint8Array(Q*Q),n:target.the},lv);if(g!==session||done)return;
@@ -294,15 +302,15 @@ async function byHand(fx,fy){if(looking)return void setTimeout(()=>!done&&!looki
 /* keep the finished picture for the map, on this phone only */
 function finish(){const k=mk(300,300),n=Math.min(glc.width,glc.height),i=items.find(i=>i.t),cx=Math.max(n/2,Math.min(glc.width-n/2,(i.x-px)*glc.height+glc.width/2)),cy=Math.max(n/2,Math.min(glc.height-n/2,(i.y-py)*glc.height+glc.height/2));
  k.getContext('2d').drawImage(glc,cx-n/2,cy-n/2,n,n,0,0,300,300);
- const all=load('mls-found',[]).filter(f=>f.id!==target.id);all.push({id:target.id,kind:target.kind,lat:target.lat,lon:target.lon,name:target.name,c:target.c,r:target.r,t:Date.now(),pic:k.toDataURL('image/jpeg',.7)});
+ const all=load('mls-found',[]).filter(f=>f.id!==target.id);all.push({id:target.id,kind:target.kind,lat:target.lat,lon:target.lon,z:target.z,name:target.name,c:target.c,r:target.r,t:Date.now(),pic:k.toDataURL('image/jpeg',.7)});
  while(!save('mls-found',all)){const o=all.find(f=>f.pic);if(!o)break;delete o.pic}
- $('msg').classList.add('off');$('win').querySelector('h2').textContent=tr('You painted {thing}',{thing:target.the});$('win').hidden=false}
+ $('hint').hidden=true;$('msg').classList.add('off');$('win').querySelector('h2').textContent=tr('You painted {thing}',{thing:target.the});$('win').hidden=false}
 function snap(i){const h=S.height,w=S.width,k=mk(Math.max(2,i.w*h|0),Math.max(2,i.h*h|0)),c=k.getContext('2d');c.drawImage(i.m,0,0,k.width,k.height);c.globalCompositeOperation='source-in';c.drawImage(RAW,-((i.x-px-i.w/2)*h+w/2),-((i.y-py-i.h/2)*h+h/2));return k}
 
 /* ---------- finding real street things, all on the device ----------
    1. DeepLab v3 (MobileNet v2, ADE20K) says WHERE street things are, usually only part of each one.
    2. MagicTouch (MediaPipe interactive segmenter) gets one point inside and returns the WHOLE thing. */
-const N=321,NAMES={20:tr('The chair joined'),37:tr('The lamp joined'),42:tr('The box joined'),43:tr('The pole joined'),44:tr('The sign joined'),48:tr('The drinking fountain joined'),70:tr('The bench joined'),88:tr('The street lamp joined'),94:tr('The pole joined'),105:tr('The fountain joined'),112:tr('The barrel joined'),126:tr('The plant pot joined'),128:tr('The bicycle joined'),133:tr('The statue joined'),137:tr('The traffic light joined'),139:tr('The bin joined'),150:tr('The flag joined')},CLS=target?target.cls:Object.keys(NAMES).map(Number),HOT=target?.12:.35,LOW=target?.08:.2;
+const N=321,NAMES={20:tr('The chair joined'),37:tr('The lamp joined'),42:tr('The box joined'),43:tr('The pole joined'),44:tr('The sign joined'),48:tr('The drinking fountain joined'),70:tr('The bench joined'),88:tr('The street lamp joined'),94:tr('The pole joined'),105:tr('The fountain joined'),112:tr('The barrel joined'),126:tr('The plant pot joined'),128:tr('The bicycle joined'),133:tr('The statue joined'),137:tr('The traffic light joined'),139:tr('The bin joined'),150:tr('The flag joined')},CLS=target?target.cls:Object.keys(NAMES).map(Number),HOT=target?.big?.5:target?.12:.35,LOW=target?.big?.4:target?.08:.2;
 const Q=128,M=512;let net=null,people=new Uint8Array(128*128),skips=[],miss=0,looking=false,nextLook=0;
 const eye=mk(N,N),ex=eye.getContext('2d',{willReadFrequently:true}),big=mk(M,M),bx=big.getContext('2d',{willReadFrequently:true}),lum=mk(64,64),lx=lum.getContext('2d',{willReadFrequently:true});
 function loadNet(){return net??=(async()=>{
@@ -328,7 +336,7 @@ async function pieces(src,lv){
  for(let s=0;s<p.length;s++){if(seen[s]||p[s]<LOW)continue;const st=[s],g=new Uint8Array(Q*Q),sum=new Float32Array(n);seen[s]=1;let a=0,hot=0;
   while(st.length){const i=st.pop(),x=i%Q,y=i/Q|0;g[i]=1;a++;if(p[i]>=HOT)hot++;for(let c=0;c<n;c++)sum[c]+=d[i*n+c];
    for(let yy=-2;yy<=2;yy++)for(let xx=-2;xx<=2;xx++){const X=x+xx,Y=y+yy,j=Y*Q+X;if(X>=0&&Y>=0&&X<Q&&Y<Q&&!seen[j]&&p[j]>=LOW){seen[j]=1;st.push(j)}}}
-  if(hot<12||a>Q*Q*.45)continue;
+  if(hot<12||a>Q*Q*(target?.big?.97:.45))continue;
   let tot=0,bi=0;for(let c=0;c<n;c++){tot+=sum[c];if(sum[c]>sum[bi])bi=c}
   if(!target&&CLS[bi]===43&&a>Q*Q*.08)continue;
   out.push({g,a,pole:!target&&POLES.has(CLS[bi]),p:inner(g),n:target?target.the:sum[bi]/tot>.55?NAMES[CLS[bi]]:tr('It joined')})}
@@ -344,7 +352,7 @@ async function wholeAt([x,y],lv){
   return whole.predict(tf.concat([lift(big,lv),dot],2).expandDims(0)).avgPool(4,4,'valid').squeeze()});
  const d=await t.data();t.dispose();return d}
 function shape(v,name,pt){let x0=Q,x1=-1,y0=Q,y1=-1,a=0;for(let i=0;i<v.length;i++)if(v[i]>.5){a++;const x=i%Q,y=i/Q|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
- const f=a/(Q*Q);if(f<.007||f>(target?.tap?.9:.42))return null;
+ const f=a/(Q*Q);if(f<.007||f>(target?.big?.9:.42))return null;
  const X0=Math.max(0,x0-2),Y0=Math.max(0,y0-2),w=Math.min(Q,x1+3)-X0,h=Math.min(Q,y1+3)-Y0,k=mk(w,h),c=k.getContext('2d'),im=c.createImageData(w,h);
  /* a hair wider than the thing, so nothing of it is cut off */
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let m=0;for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++){const X=x+X0+e,Y=y+Y0+b;if(X>=0&&Y>=0&&X<Q&&Y<Q)m=Math.max(m,v[Y*Q+X]*(b||e?.8:1))}im.data[(y*w+x)*4+3]=255*Math.max(0,Math.min(1,(m-.25)/.35))}
@@ -357,7 +365,8 @@ const gapOK=(a,b,g)=>Math.abs(a.x-b.x)>(a.w+b.w)/2+g||Math.abs(a.y-b.y)>(a.h+b.h
 const fits=(n,list)=>list.every(i=>{const both=n.thin&&i.thin;return(both?Math.hypot(n.x-i.x,n.y-i.y)>1.2:true)&&(i.t||gapOK(n,i,.05))});
 const covers=(o,[x,y])=>o.v[Math.min(Q-1,y*Q|0)*Q+Math.min(Q-1,x*Q|0)]>.5;
 function overlap(a,b){let i=0,s=0,t=0;for(let k=0;k<a.length;k++){const p=a[k]>.5,q=b[k]>.5;s+=p;t+=q;i+=p&&q}return i/Math.max(1,Math.min(s,t))}
-async function complete(c,lv){const v=await wholeAt(c.p,lv);let a=0;for(const z of v)a+=z>.5;const huge=a>Q*Q*(target?.tap?.9:.4),u=new Float32Array(Q*Q);for(let i=0;i<u.length;i++)u[i]=huge?c.g[i]:Math.max(v[i],c.g[i]);
+async function complete(c,lv){const v=await wholeAt(c.p,lv);let a=0;for(const z of v)a+=z>.5;const huge=a>Q*Q*(target?.big?.9:.4),u=new Float32Array(Q*Q);/* one tree, not the whole wood; one building, not the whole street */
+ const alone=target?.big&&a>Q*Q*.007;for(let i=0;i<u.length;i++)u[i]=alone?v[i]:huge?c.g[i]:Math.max(v[i],c.g[i]);
  let all=0,hum=0;for(let i=0;i<u.length;i++)if(u[i]>.5){all++;if(people[i]){hum++;u[i]=0}}
  if(hum>all*.4)return null;
  return shape(oneBody(u),c.n,c.p)}
@@ -372,7 +381,7 @@ async function look(src){
  const A=src.width/src.height,keep=[];for(const o of res){const b={x:o.x*A,y:o.y,w:o.w*A,h:o.h};b.thin=thin(b.w,b.h);if(fits(b,keep)){keep.push(b);o.keep=1}}
  return res.filter(o=>o.keep)}
 async function watch(now){
- if(looking||now<nextLook||done||!live()||!net||target?.tap)return;looking=true;const g=session,still=()=>mode==='camera'&&g===session&&!done;
+ if(looking||now<nextLook||done||!live()||!net||target?.tap)return;if(target?.big&&!facing()){nextLook=now+400;items=items.filter(i=>i.t);if(++miss%12===0)say(tr('Nothing here. Look in another direction'),4000);return}looking=true;const g=session,still=()=>mode==='camera'&&g===session&&!done;
  try{
   const X=px,Y=py,A=asp,lv=levels(RAW);bx.drawImage(RAW,0,0,M,M);
   const toW=a=>({x:X+(a.x-.5)*A,y:Y+a.y-.5,w:a.w*A,h:a.h,r:Math.hypot(a.w*A,a.h)/2,m:a.m,sx:X+(a.p[0]-.5)*A,sy:Y+a.p[1]-.5});
@@ -394,7 +403,7 @@ async function watch(now){
   else{const i=items.filter(i=>!i.t&&inside(view(i))).sort((a,b)=>a.at-b.at)[0];
    if(i){i.at=now;const p=view(i),c=cs.find(c=>boxed(i,c.p));const o=await complete({p:c?c.p:p,g:c?c.g:new Uint8Array(Q*Q),n:i.n},lv);if(!still())return;
     if(o&&!i.t&&o.f>i.f*.6&&o.f<i.f*2.5)Object.assign(i,toW(o),{f:o.f})}}
-  if(items.some(i=>i.show&&!i.t))miss=0;else if(++miss%10===(target?4:0))say(target?tr('Not spotting {thing}? Point the camera at it and tap it in the picture',{thing:target.the}):tr('Look around for a bench, a bin, a sign, a pole or a bicycle'),7000);
+  if(items.some(i=>i.show&&!i.t))miss=0;else if(++miss%10===(target?4:0))say(target&&hushed()?tr('Nothing yet. Look around slowly, or ask for a hint'):target?tr('Not spotting {thing}? Point the camera at it and tap it in the picture',{thing:target.the}):tr('Look around for a bench, a bin, a sign, a pole or a bicycle'),7000);
  }catch(e){console.warn(e);nextLook=1e12;say(tr('This browser can\'t recognise things, but the painting goes on'),7000)}
  finally{looking=false;if(nextLook<1e12)nextLook=performance.now()+250}
 }
@@ -410,7 +419,7 @@ $('hint').onclick=()=>{if(done){deal();if(mode==='photo')findInPhoto();else say(
 const press=(id,i)=>{for(const[k,b]of[...$(id).children].entries())if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',k===i)};
 $('styles').append(...STYLES.map((n,i)=>{const b=document.createElement('button');const sw=document.createElement('i');sw.style.background=['repeating-linear-gradient(100deg,#ff9d86 0 5px,#ffcdb8 5px 9px,#8a5a9c 9px 13px,#7fb069 13px 18px)','conic-gradient(from 20deg at 40% 60%,#d8432e 0 70deg,#ffcdb8 0 150deg,#0f7f74 0 220deg,#f58fae 0 300deg,#8a5a9c 0)','linear-gradient(90deg,#f58fae 0 33%,#ffe2cf 0 66%,#7fb069 0)'][i];b.append(sw,n);b.onclick=()=>{st=i;save('mls-style',i);press('styles',i);dirty=true};return b}));
 const SRC=[['demo',tr('Drawn street'),()=>go('demo')],['camera',tr('Camera'),cam],['photo',tr('My photo'),()=>$('file').click()]];
-if(target){document.querySelector('h1').textContent=tr('Find {thing}',{thing:target.the});const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('Back to the map');a.style.gridColumn='1/-1';$('sources').append(a);$('hint').hidden=true;$('items').hidden=true}
+if(target){const head=()=>document.querySelector('h1').textContent=hushed()?tr('What stayed real?'):tr('Find {thing}',{thing:target.the});head();const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('Back to the map');a.style.gridColumn='1/-1';$('sources').append(a);$('hint').hidden=!hushed();$('hint').onclick=()=>{target.hint=1;for(const k of['mls-round','mls-round-way']){const r=load(k,{targets:[]}),t=r.targets.find(t=>t.id===target.id);if(t){t.hint=1;save(k,r)}}$('hint').hidden=true;head();say(tr('Hint: {thing}',{thing:target.the}),7000)};$('items').hidden=true}
 else $('sources').append(...SRC.map(([,n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;return b}));
 async function findInPhoto(){const g=session,f=photo;say(tr('Choosing what stays real in your photo'),60000);
  try{const r=await look(f.k);if(g!==session)return;items=r.map(a=>{const k=mk(Math.max(2,a.w*f.k.width|0),Math.max(2,a.h*f.k.height|0)),c=k.getContext('2d');c.drawImage(a.m,0,0,k.width,k.height);c.globalCompositeOperation='source-in';c.drawImage(f.k,-(a.x-a.w/2)*f.k.width,-(a.y-a.h/2)*f.k.height);const w=a.w*f.w,h=a.h*f.h;return{x:a.x*f.w,y:a.y*f.h,w,h,r:Math.hypot(w,h)/2,m:a.m,k,n:a.n,show:1,t:0}});
@@ -422,7 +431,7 @@ async function cam(){
  if(mode==='camera'){go('demo');say(tr('Camera is off'));return}
  say(tr('Opening the camera'),9000);
  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  stop();stream=s;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();video=v;s.getVideoTracks()[0].onended=()=>{if(stream===s)go('demo')};go('camera');say(tr('Camera is on. Loading recognition, one moment'),60000);const g=session;loadNet().then(()=>{if(g===session)say(target?target.tap?tr('Point at {thing} and tap it in the picture',{thing:target.the}):tr('Point at {thing}. When it stays real inside the painting, tap it',{thing:target.the}):tr('Turn slowly. Tap whatever stays real'),6000)},()=>{if(g===session)say(tr('Recognition didn\'t load. Turn the camera off and try again'),9000)})
+  stop();stream=s;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();video=v;s.getVideoTracks()[0].onended=()=>{if(stream===s)go('demo')};go('camera');say(tr('Camera is on. Loading recognition, one moment'),60000);const g=session;loadNet().then(()=>{if(g===session)say(target&&hushed()?tr('Something here stayed real. Look around slowly and tap it'):target?target.tap?tr('Point at {thing} and tap it in the picture',{thing:target.the}):tr('Point at {thing}. When it stays real inside the painting, tap it',{thing:target.the}):tr('Turn slowly. Tap whatever stays real'),6000)},()=>{if(g===session)say(tr('Recognition didn\'t load. Turn the camera off and try again'),9000)})
  }catch(e){say(target?tr('No camera access. Allow the camera in your browser\'s site settings and reload'):tr('The camera isn\'t available. Allow it in your browser\'s site settings, or choose a photo'),12000)}
 }
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.src=u;

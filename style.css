@@ -3,8 +3,8 @@
 @font-face{font-family:Fredoka;src:url(vendor/fonts/fredoka-latin-wght-normal.woff2);font-weight:300 700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
 @font-face{font-family:Assistant;src:url(vendor/fonts/assistant-hebrew-wght-normal.woff2);font-weight:200 800;font-display:swap;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
 @font-face{font-family:Assistant;src:url(vendor/fonts/assistant-latin-wght-normal.woff2);font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
-:root{color-scheme:light;--ink:#33202e;--board:#fff;--blush:#ffe9e2;--line:#b9a5ae;--coral:#d8432e;--teal:#0f7f74;--on:#fff}
-:root[data-theme=dark]{color-scheme:dark;--ink:#f8e8e6;--board:#231a26;--blush:#46292d;--line:#7d6877;--coral:#ff7d63;--teal:#45c2b1;--on:#231a26}
+:root{color-scheme:light;--ink:#33202e;--board:#fff;--blush:#ffe9e2;--line:#b9a5ae;--coral:#d8432e;--teal:#0f7f74;--plum:#8a3b8f;--on:#fff}
+:root[data-theme=dark]{color-scheme:dark;--ink:#f8e8e6;--board:#231a26;--blush:#46292d;--line:#7d6877;--coral:#ff7d63;--teal:#45c2b1;--plum:#cf8fe0;--on:#231a26}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
