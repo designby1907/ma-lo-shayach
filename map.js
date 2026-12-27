@@ -129,13 +129,14 @@ function read(e){const g=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center
  const kind=/^(memorial|monument)$/.test(g.historic||'')?'memorial':g.tourism==='artwork'?'artwork':g.amenity&&ADDABLE.includes(g.amenity)?g.amenity:/^(museum|gallery)$/.test(g.tourism||'')?'museum':g.natural==='tree'?'tree':/^(library|theatre|arts_centre|townhall|clock)$/.test(g.amenity||'')||g.man_made?'building':g.historic?'historic':g.tourism?'sight':null;if(!kind)return null;
  const p={id:e.type[0]+Number(e.id),kind,lat,lon};if(g.denotation&&/landmark|monument/.test(g.denotation))p.big=1;if(g.name){p.name={any:String(g.name)};for(const l in LANGUAGES)if(g['name:'+l])p.name[l]=String(g['name:'+l])}
  if(/^[a-z-]{2,12}:.+/.test(g.wikipedia||''))p.wiki=g.wikipedia;return p}
+const missing=new Set(load('mls-missing',[]));
 async function around(){
  const la=cell(me.lat),lo=cell(me.lon),dy=M.box,dx=dy/Math.cos(la*Math.PI/180),g=.005,out=(f,a,b,m)=>f((f===Math.floor?Math.min(a,b)-m:Math.max(a,b)+m)/g)*g;
  const box=(mode==='way'?[out(Math.floor,me.lat,goal.lat,.0015),out(Math.floor,me.lon,goal.lon,.0015),out(Math.ceil,me.lat,goal.lat,.0015),out(Math.ceil,me.lon,goal.lon,.0015)]:[la-dy,lo-dx,la+dy,lo+dx]).map(v=>v.toFixed(4)).join(','),key='3'+mode+box,old=load('mls-places-'+mode,{});
- if(old.key===key&&Date.now()-old.t<7*864e5)return old.list;
+ if(old.key===key&&Date.now()-old.t<7*864e5)return old.list.filter(p=>!missing.has(p.id));
  const q=query(box);
  let err;for(const s of SERVERS)try{const c=new AbortController(),k=setTimeout(()=>c.abort(),28000);const r=await fetch(s,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});clearTimeout(k);if(!r.ok)throw Error(r.status);
-  const seen=new Set(),list=(await r.json()).elements.map(read).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id));save('mls-places-'+mode,{key,t:Date.now(),list});return list}catch(e){err=e}
+  const seen=new Set(),list=(await r.json()).elements.map(read).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id));save('mls-places-'+mode,{key,t:Date.now(),list});return list.filter(p=>!missing.has(p.id))}catch(e){err=e}
  throw err}
 /* things unlike each other and apart, so a round is a real walk; what was found long ago may come back */
 function choose(all,bins){
@@ -176,7 +177,7 @@ $('langs').append(...Object.entries(LANGUAGES).map(([k,l])=>{const b=el('button'
 function showTheme(){for(const k of['light','dark'])$(k).setAttribute('aria-pressed',k===theme())}showTheme();
 for(const k of['light','dark'])$(k).onclick=()=>{setTheme(k,true);showTheme();redraw();drawHero($('hero'));if(started){pinsNow();panel()}};
 for(const m in MODES)$(m).onclick=()=>{const same=m===mode&&$('sim').checked===sim;save('mls-mode',m);ses.set('mls-sim',$('sim').checked);setLanguage(LANG);if(started){if(same)return $('menu').hidden=true;return location.reload()}begin(m,$('sim').checked)};
-function begin(m,s){started=true;mode=m;sim=s;M=MODES[m];round=load(M.key,{targets:[]});if(m==='sport'&&round.v!==3)round={targets:[]};$('menu').hidden=true;
+function begin(m,s){started=true;mode=m;sim=s;M=MODES[m];round=load(M.key,{targets:[]});if(m==='sport'&&round.v!==3)round={targets:[]};$('menu').hidden=true;if(ses.get('mls-dropped')){ses.set('mls-dropped',0);setTimeout(()=>say(tr('Thanks. That place is off your map')),600)}
  round.targets=round.targets.map((t,i)=>({...t,c:t.c??i}));sel=round.targets.find(t=>!isFound(t))?.id??null;showWalk();pinsNow();panel();
  if(round.targets.length&&round.targets.every(isFound)){if(location.hash==='#collage')showCollage();else say(tr('The whole round is painted. You can start a new one'))}if(location.hash)history.replaceState(null,'',location.pathname+location.search);locate()}
 const again=ses.get('mls-menu');ses.set('mls-menu',0);
