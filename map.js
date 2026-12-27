@@ -32,18 +32,24 @@ const hash=s=>[...String(s)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7),paint=f
 let mt;function say(t,ms=5000){const m=$('msg');m.textContent=t;m.classList.remove('off');clearTimeout(mt);mt=setTimeout(()=>m.classList.add('off'),ms)}
 
 /* ---------- the map is the colouring sheet: empty outlines wait for paint, and walking there fills them ---------- */
-const map=L.map('map',{zoomControl:false,zoomAnimation:false,minZoom:12,maxZoom:19}).setView([32.0637,34.7735],15);
+const map=L.map('map',{zoomControl:false,zoomAnimation:false,zoomSnap:.25,minZoom:12,maxZoom:19}).setView([32.0637,34.7735],15);
 map.attributionControl.setPrefix(false);
 for(const[n,z]of[['grey',200],['color',201]])map.createPane(n).style.zIndex=z;
-for(const pane of['grey','color'])L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{pane,maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
+maplibregl.setRTLTextPlugin(new URL('vendor/maplibre/mapbox-gl-rtl-text.js',location.href).href,true).catch(()=>{});
+/* the sheet is always there; the painted street is added on top once something was found */
+const drawn={};let mapDown=false;
+function draw(pane,kind){if(drawn[pane])return;const l=drawn[pane]=L.maplibreGL({pane,interactive:false,style:mapStyle(kind,theme(),LANG),...(pane==='grey'?{attributionControl:{customAttribution:MAP_CREDIT}}:{attributionControl:false})}).addTo(map);
+ l.getMaplibreMap().on('error',e=>{console.warn('map',e.error?.message);if(!mapDown&&!l.getMaplibreMap().isSourceLoaded?.('omt')){mapDown=true;say(tr('The map is not loading. The game still works, and the map will return'),7000)}})}
+draw('grey','sheet');
+function redraw(){for(const[p,k]of[['grey','sheet'],['color','paint']])drawn[p]?.getMaplibreMap().setStyle(mapStyle(k,theme(),LANG))}
 /* one wobbly region per place, always the same shape: first an outline, later a patch of paint */
 function region(p,r=p.r||130){p={...p,...p.z};const s=hash(p.id)%97,k=Math.cos(p.lat*Math.PI/180);return Array.from({length:48},(_,i)=>{const a=i*Math.PI/24,q=r*(1+.12*Math.sin(a*2+s)+.09*Math.sin(a*3+s*2.3)+.03*Math.sin(a*7+s));return[p.lat+Math.sin(a)*q/111320,p.lon+Math.cos(a)*q/(111320*k)]})}
-function reveal(){map.getPane('color').style.clipPath='path("'+(found.map(f=>'M'+region(f).map(c=>{const q=map.latLngToLayerPoint(c);return q.x.toFixed(1)+' '+q.y.toFixed(1)}).join('L')+'Z').join('')||'M0 0Z')+'")'}
+function reveal(){if(found.length)draw('color','paint');map.getPane('color').style.clipPath='path("'+(found.map(f=>'M'+region(f,Math.max(f.r||130,125)).map(c=>{const q=map.latLngToLayerPoint(c);return q.x.toFixed(1)+' '+q.y.toFixed(1)}).join('L')+'Z').join('')||'M0 0Z')+'")'}
 map.on('zoomend viewreset moveend',reveal);map.on('dragstart',()=>{follow=false;$('here').hidden=!me});
 const pins=L.layerGroup().addTo(map),dot=L.marker([0,0],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[34,46]}),interactive:false,zIndexOffset:900});
 const isFound=t=>found.some(f=>f.id===t.id&&f.t>=(round.t||0));
 function pinsNow(){pins.clearLayers();
- for(const f of found){const c=paint(f);L.polygon(region(f),{color:INK(),weight:2,fillColor:c,fillOpacity:.22,interactive:false}).addTo(pins);
+ for(const f of found){const c=paint(f);L.polygon(region(f,Math.max(f.r||130,125)),{color:INK(),weight:2.5,fillColor:c,fillOpacity:.04,interactive:false}).addTo(pins);
   const e=el('div',{className:'pic'});e.style.setProperty('--c',c);const ok=/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.pic||'');if(ok)e.style.backgroundImage=`url(${f.pic})`;
   const b=el('div',{dir:DIR});if(ok)b.append(el('img',{src:f.pic,alt:''}));b.append(label(f)+', '+new Date(f.t).toLocaleDateString(LANG==='en'?'en-GB':LANG));
   L.marker([f.lat,f.lon],{icon:L.divIcon({className:'',html:e,iconSize:[54,54]}),alt:label(f)}).bindPopup(b,{minWidth:220}).addTo(pins)}
@@ -168,7 +174,7 @@ function openMenu(){$('menu').hidden=false;$('back').hidden=!started;$('add').hi
 $('open').onclick=openMenu;$('back').onclick=()=>$('menu').hidden=true;
 $('langs').append(...Object.entries(LANGUAGES).map(([k,l])=>{const b=el('button',{textContent:l.name,lang:k,onclick:()=>{if(k===LANG)return;setLanguage(k);ses.set('mls-menu',1);location.reload()}});b.setAttribute('aria-pressed',k===LANG);return b}));
 function showTheme(){for(const k of['light','dark'])$(k).setAttribute('aria-pressed',k===theme())}showTheme();
-for(const k of['light','dark'])$(k).onclick=()=>{setTheme(k,true);showTheme();drawHero($('hero'));if(started){pinsNow();panel()}};
+for(const k of['light','dark'])$(k).onclick=()=>{setTheme(k,true);showTheme();redraw();drawHero($('hero'));if(started){pinsNow();panel()}};
 for(const m in MODES)$(m).onclick=()=>{const same=m===mode&&$('sim').checked===sim;save('mls-mode',m);ses.set('mls-sim',$('sim').checked);setLanguage(LANG);if(started){if(same)return $('menu').hidden=true;return location.reload()}begin(m,$('sim').checked)};
 function begin(m,s){started=true;mode=m;sim=s;M=MODES[m];round=load(M.key,{targets:[]});if(m==='sport'&&round.v!==3)round={targets:[]};$('menu').hidden=true;
  round.targets=round.targets.map((t,i)=>({...t,c:t.c??i}));sel=round.targets.find(t=>!isFound(t))?.id??null;showWalk();pinsNow();panel();

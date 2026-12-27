@@ -13,6 +13,7 @@ Three ways to play: **Sporty**, a hunt near home where the map shows three areas
 ## Files
 
 - `index.html`, `map.js`: the menu, the map, rounds, walking distance
+- `mapstyle.js`: how the map is drawn, empty and painted
 - `hero.js`: the menu picture
 - `party.js`: encouragement and the collage at the end of a walk
 - `camera.html`: the painting styles, recognition, and free play
@@ -24,12 +25,13 @@ No build step. To run it locally: `python3 -m http.server`, then open `http://lo
 
 ## Privacy
 
-Camera pictures are processed on the phone and never uploaded. Progress and paintings are stored in the browser only. OpenStreetMap's tile servers and the Overpass API receive the general area, so they can return the map and the things on it.
+Camera pictures are processed on the phone and never uploaded. Progress and paintings are stored in the browser only. The OpenFreeMap tile server and the Overpass API receive the general area, so they can return the map and the things on it.
 
 ## Credits
 
-- Map and places: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, through the [Overpass API](https://overpass-api.de)
-- [Leaflet](https://leafletjs.com) (BSD-2-Clause), [TensorFlow.js](https://www.tensorflow.org/js) (Apache-2.0)
+- Map: [OpenFreeMap](https://openfreemap.org), © [OpenMapTiles](https://www.openmaptiles.org/), data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
+- Places: © OpenStreetMap contributors, through the [Overpass API](https://overpass-api.de)
+- [Leaflet](https://leafletjs.com) (BSD-2-Clause), [MapLibre GL JS](https://maplibre.org) (BSD-3-Clause), [TensorFlow.js](https://www.tensorflow.org/js) (Apache-2.0)
 - Fonts: Fredoka and Assistant (SIL Open Font License)
 - `model/model.json`: DeepLab v3 / MobileNet v2 trained on ADE20K, from the TensorFlow model zoo, converted
 - `model/whole.json`: MagicTouch interactive segmenter from Google MediaPipe, converted

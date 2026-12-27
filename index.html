@@ -14,14 +14,11 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 <style>
 /* map */
 #map{position:absolute;inset:0;background:#f4f1f2;font:inherit}
-.leaflet-grey-pane{filter:grayscale(1) contrast(.62) brightness(1.22)}
-.leaflet-color-pane{filter:saturate(2.6) contrast(1.1)}
-[data-theme=dark] .leaflet-grey-pane{filter:grayscale(1) invert(1) contrast(.72) brightness(.72)}
-[data-theme=dark] .leaflet-color-pane{filter:saturate(2.6) brightness(.86)}
 [data-theme=dark] #map{background:#2c2430}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip,.leaflet-container .leaflet-control-attribution{background:var(--board);color:var(--ink)}
 .leaflet-container .leaflet-control-attribution a{color:inherit}
@@ -118,11 +115,14 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 <label><input type="checkbox" id="sim"><span data-t>Trial from home: tap the map instead of walking</span></label>
 <div class="links"><a class="btn" href="camera.html" data-t>Free play</a><button id="add" hidden data-t>Add a thing</button><button id="back" hidden data-t>Back to the map</button></div>
 <p><b data-t>On the way, watch the street, not the screen.</b> <span data-t>The camera opens only when you arrive.</span></p>
-<p data-t>Your exact location, progress and paintings stay on the phone. To show the map and what is on it, OpenStreetMap servers receive the general area.</p>
+<p data-t>Your exact location, progress and paintings stay on the phone. To show the map and what is on it, the OpenFreeMap and OpenStreetMap servers receive the general area.</p>
 </div></section>
 <dialog id="done"><h2 data-t>The picture you made</h2><p id="doneText"></p><img id="sheetPic" alt="Collage of the paintings from this walk" data-ta><div class="acts"><button id="share" class="main" data-t>Share</button><a class="btn" id="keep" download="paint-by-walking.jpg" data-t>Save picture</a><button id="after"></button><button id="shut" data-t>Close</button></div></dialog>
 <dialog id="adder"><h2 data-t>What is here?</h2><p data-t>Stand right next to it. It is saved on your map, on this phone.</p><div id="kinds"></div></dialog>
 <script src="vendor/leaflet/leaflet.js"></script>
+<script src="vendor/maplibre/maplibre-gl.js"></script>
+<script src="vendor/maplibre/leaflet-maplibre-gl.js"></script>
+<script src="mapstyle.js"></script>
 <script src="hero.js"></script>
 <script src="party.js"></script>
 <script src="map.js"></script>
