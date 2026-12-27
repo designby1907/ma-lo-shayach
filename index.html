@@ -57,6 +57,13 @@
 dialog{border:3px solid var(--ink);border-radius:20px;background:var(--board);color:var(--ink);width:min(420px,calc(100% - 32px));padding:20px}
 dialog::backdrop{background:#33202eaa}
 dialog h2{font-size:26px;margin-bottom:8px}dialog p{margin:0 0 12px}
+#done{padding:16px;max-height:calc(100% - 24px);overflow-y:auto;text-align:center}#done p{margin-bottom:10px;font-weight:600}
+#done img{display:block;width:auto;max-width:100%;height:auto;max-height:52vh;margin:0 auto 12px;border-radius:8px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .main,#shut{grid-column:1/-1}
+#cheer{position:absolute;z-index:960;inset:0;margin:auto;width:min(310px,82%);height:fit-content;background:var(--board);border:3px solid var(--ink);border-radius:24px;padding:18px 20px;text-align:center;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+#cheer b{display:block;font:700 46px/1 Fredoka,Arial,sans-serif;color:var(--coral);margin-bottom:6px}#cheer span{font:600 19px/1.25 Fredoka,Assistant,Arial,sans-serif}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+@media(prefers-reduced-motion:reduce){#cheer{animation:none}}
 #kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* menu */
 #menu{position:fixed;inset:0;z-index:2000;background:var(--board);overflow-y:auto;display:grid;grid-template-rows:clamp(180px,27vh,360px) auto}
@@ -90,6 +97,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 <body>
 <main id="stage"><div id="map" dir="ltr"></div>
 <div id="bar"><button id="open" aria-label="Menu" data-tl><img src="icons/logo.svg" alt=""><span data-t>Menu</span></button><div id="walk"></div></div>
+<div id="cheer" role="status" hidden><b></b><span></span></div>
 <div id="msg" role="status" class="off"></div><button id="here" hidden aria-label="Where am I" data-tl><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></main>
 <section id="panel">
 <div id="targets" role="group" aria-label="Things nearby" data-tl></div>
@@ -112,9 +120,11 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 <p><b data-t>On the way, watch the street, not the screen.</b> <span data-t>The camera opens only when you arrive.</span></p>
 <p data-t>Your exact location, progress and paintings stay on the phone. To show the map and what is on it, OpenStreetMap servers receive the general area.</p>
 </div></section>
+<dialog id="done"><h2 data-t>The picture you made</h2><p id="doneText"></p><img id="sheetPic" alt="Collage of the paintings from this walk" data-ta><div class="acts"><button id="share" class="main" data-t>Share</button><a class="btn" id="keep" download="paint-by-walking.jpg" data-t>Save picture</a><button id="after"></button><button id="shut" data-t>Close</button></div></dialog>
 <dialog id="adder"><h2 data-t>What is here?</h2><p data-t>Stand right next to it. It is saved on your map, on this phone.</p><div id="kinds"></div></dialog>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="hero.js"></script>
+<script src="party.js"></script>
 <script src="map.js"></script>
 </body>
 </html>

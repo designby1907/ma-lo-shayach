@@ -41,6 +41,33 @@ he:{name:'עברית',dir:'rtl',words:{
  "You arrived, and painted {n} on the way": "הגעתם, וצבעתם {n} בדרך",
  "You arrived": "הגעתם",
  "Nothing is mapped along this way. Have a good walk, or choose another destination": "אין דברים מסומנים לאורך הדרך הזו. הליכה נעימה, או בחרו יעד אחר",
+ "The picture you made": "התמונה שיצרתם",
+ "Collage of the paintings from this walk": "קולאז' של הציורים מההליכה הזו",
+ "Share": "שיתוף",
+ "Save picture": "שמירת התמונה",
+ "Close": "סגירה",
+ "See your collage": "לקולאז' שלכם",
+ "One place": "מקום אחד",
+ "{n} places": "{n} מקומות",
+ "Every place on this walk is painted. Well done!": "כל המקומות בהליכה הזו נצבעו. כל הכבוד!",
+ "Half a kilometre already": "כבר חצי קילומטר",
+ "A whole kilometre on foot": "קילומטר שלם ברגל",
+ "Two kilometres. The shoes are earning their colours": "שני קילומטרים. הנעליים מרוויחות את הצבעים שלהן",
+ "Three kilometres. You are on a roll": "שלושה קילומטרים. אתם בקצב מעולה",
+ "Five kilometres. That is a real walk": "חמישה קילומטרים. זו כבר הליכה רצינית",
+ "Seven and a half kilometres. Impressive": "שבעה וחצי קילומטרים. מרשים",
+ "Ten kilometres! Time for some water and a rest": "עשרה קילומטרים! זמן למים ולמנוחה",
+ "Sharp eye!": "עין חדה!",
+ "Another corner in colour": "עוד פינה קיבלה צבע",
+ "Spot on!": "בול!",
+ "The street looks better already": "הרחוב כבר נראה יותר טוב",
+ "Well found!": "איזו מציאה!",
+ "Your very first painting!": "הציור הראשון שלכם!",
+ "Five paintings already!": "כבר חמישה ציורים!",
+ "Ten paintings. You are an artist!": "עשרה ציורים. יש כאן כישרון!",
+ "Twenty-five paintings. A real collection!": "עשרים וחמישה ציורים. זה כבר אוסף!",
+ "Fifty paintings. That is a museum!": "חמישים ציורים. זה כבר מוזיאון!",
+ "One hundred paintings. Incredible!": "מאה ציורים. לא ייאמן!",
  "Again": "שוב",
  "Anime": "אנימה",
  "Artwork": "יצירת אומנות",
@@ -177,7 +204,7 @@ const DIR=LANGUAGES[LANG].dir;
 document.documentElement.lang=LANG;document.documentElement.dir=DIR;
 function tr(text,parts){const s=LANGUAGES[LANG].words[text]??text;return parts?s.replace(/\{(\w+)\}/g,(m,k)=>parts[k]??m):s}
 function setLanguage(l){try{localStorage.setItem('mls-lang',l)}catch{}}
-function translatePage(){for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.textContent);for(const e of document.querySelectorAll('[data-tl]'))e.setAttribute('aria-label',tr(e.getAttribute('aria-label')))}
+function translatePage(){for(const e of document.querySelectorAll('[data-t]'))e.textContent=tr(e.textContent);for(const e of document.querySelectorAll('[data-tl]'))e.setAttribute('aria-label',tr(e.getAttribute('aria-label')));for(const e of document.querySelectorAll('[data-ta]'))e.alt=tr(e.alt)}
 /* light or dark: follows the phone until the player chooses in the menu */
 function setTheme(k,keep){document.documentElement.dataset.theme=k;if(keep)try{localStorage.setItem('mls-theme',k)}catch{}const m=document.querySelector('meta[name=theme-color]');if(m)m.content=k==='dark'?'#231a26':'#ffffff'}
 {let k;try{k=localStorage.getItem('mls-theme')}catch{}setTheme(k==='dark'||k==='light'?k:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}

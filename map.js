@@ -76,19 +76,34 @@ function panel(){
  if(!me)txt=tr('Finding your location');else if(busy)txt=tr('Looking for things nearby');else if(!R.length)txt=mode==='way'?tr('Nothing to find on this way'):tr('Nothing here yet');
  else if(!left.length)txt=tr('Round complete');else if(!t||isFound(t))txt=tr('Choose one');
  else{const d=dist(me,spot(t)),ok=(t.z?t.r:M.near)+Math.min(acc,t.z?15:25);on=d<=ok;txt=on?tr('Open the camera'):tr('{d} until the camera opens',{d:metres(Math.max(10,d-ok))})}
+ c.dataset.act='';if(me&&!busy&&!on&&(complete()||round.arrived&&painted().length)){c.dataset.act='collage';txt=tr('See your collage');on=true}
  c.textContent=txt;c.disabled=!on}
 function choosePlace(t){pick(t.id);follow=false;$('here').hidden=!me;me?map.fitBounds([[me.lat,me.lon],[spot(t).lat,spot(t).lon]],{paddingTopLeft:[50,90],paddingBottomRight:[50,50],maxZoom:18}):map.setView([spot(t).lat,spot(t).lon],17)}
 $('hint').onclick=()=>{const t=round.targets.find(t=>t.id===sel);if(!t)return;t.hint=1;save(M.key,round);pinsNow();panel();say(tr('Hint: {thing}',{thing:label(t)}),7000)};
-$('cam').onclick=()=>{if(picking)return newRound(true);ses.set('mls-at',{...me,acc});if(sim)ses.set('mls-sim-at',me);location.href='camera.html#'+encodeURIComponent(sel)};
+$('cam').onclick=()=>{if(picking)return newRound(true);if($('cam').dataset.act==='collage')return showCollage();ses.set('mls-at',{...me,acc});if(sim)ses.set('mls-sim-at',me);location.href='camera.html#'+encodeURIComponent(sel)};
 $('here').onclick=()=>{follow=true;$('here').hidden=true;map.setView([me.lat,me.lon],17)};
+
+/* ---------- cheers and the collage ---------- */
+let ct;function cheer(big,text){if(!$('menu').hidden||document.querySelector('dialog[open]'))return;const c=$('cheer');c.hidden=true;void c.offsetWidth;c.firstChild.textContent=big;c.lastChild.textContent=text;c.hidden=false;splash($('stage'));clearTimeout(ct);ct=setTimeout(()=>c.hidden=true,5000)}
+$('cheer').onclick=()=>$('cheer').hidden=true;
+const painted=()=>round.targets.filter(isFound).map(t=>({...t,...found.find(f=>f.id===t.id)}));
+const complete=()=>round.targets.length>0&&round.targets.every(isFound);
+let picURL=null;
+async function showCollage(){const L1=painted();if(!L1.length)return;const n=L1.length,m=round.m||0,facts=[n===1?tr('One place'):tr('{n} places',{n}),...(m>=50?[metres(m)]:[])];
+ const c=await makeCollage(L1.map(f=>({pic:f.big||f.pic,text:label(f),color:PAINT.light[(f.c??0)%5]})),facts,new Date(Math.max(...L1.map(f=>f.t))).toLocaleDateString(LANG==='en'?'en-GB':LANG,{day:'numeric',month:'long',year:'numeric'}));
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(picURL)URL.revokeObjectURL(picURL);picURL=URL.createObjectURL(blob);$('sheetPic').src=picURL;$('keep').href=picURL;
+ $('doneText').textContent=complete()?tr('Every place on this walk is painted. Well done!'):tr('You arrived, and painted {n} on the way',{n});
+ const file=new File([blob],'paint-by-walking.jpg',{type:'image/jpeg'});$('share').hidden=!navigator.canShare?.({files:[file]});$('share').onclick=()=>navigator.share({files:[file],title:'Paint by Walking'}).catch(()=>{});
+ $('after').textContent=mode==='way'?tr('New place'):tr('New round');$('after').onclick=()=>{$('done').close();$('fresh').onclick()};$('shut').onclick=()=>$('done').close();
+ $('cheer').hidden=true;if(!$('done').open)$('done').showModal();splash($('done'))}
 
 /* ---------- walking ---------- */
 let last=null;const w0=load('mls-walk',{});let walk=w0.day===day()?w0.m:0;
 const showWalk=()=>$('walk').replaceChildren(sim?tr('Trial'):walk<1000?tr('{n} m',{n:Math.round(walk)}):tr('{n} km',{n:(walk/1000).toFixed(1)}),...(sim?[]:[el('small',{textContent:tr('walked today')})]));
 function step(p,t){ /* count real walking only: good fixes, real movement, walking speed */
- if(sim||acc>25)return;if(!last){last={...p,t};return}const d=dist(last,p),s=(t-last.t)/1000;if(d<Math.max(10,acc*.7))return;if(d/s<3){walk+=d;save('mls-walk',{day:day(),m:walk});showWalk()}last={...p,t}}
+ if(sim||acc>25)return;if(!last){last={...p,t};return}const d=dist(last,p),s=(t-last.t)/1000;if(d<Math.max(10,acc*.7))return;if(d/s<3){const was=walk;walk+=d;save('mls-walk',{day:day(),m:walk});showWalk();if(round.targets.length){round.m=(round.m||0)+d;save(M.key,round)}const mark=MARKS.findLast(k=>was<k[0]&&walk>=k[0]);if(mark)cheer(tr('{n} km',{n:mark[0]/1000}),tr(mark[1]))}last={...p,t}}
 function at(lat,lon,a,t){const first=!me;me={lat,lon};acc=a;step(me,t);dot.setLatLng([lat,lon]);if(first){dot.addTo(map);map.setView([lat,lon],mode==='tour'?15:16)}else if(follow)map.panTo([lat,lon],{animate:false});
- if(mode==='way'){if(first&&(!round.dest||round.day!==day()))pickDest();else if(!picking&&round.dest){if(!round.arrived&&dist(me,round.dest)<40+Math.min(acc,25)){round.arrived=1;save(M.key,round);const n=round.targets.filter(isFound).length;say(n?tr('You arrived, and painted {n} on the way',{n}):tr('You arrived'),9000)}pinsNow()}}
+ if(mode==='way'){if(first&&(!round.dest||round.day!==day()))pickDest();else if(!picking&&round.dest){if(!round.arrived&&dist(me,round.dest)<40+Math.min(acc,25)){round.arrived=1;save(M.key,round);const n=round.targets.filter(isFound).length;if(n)showCollage();else say(tr('You arrived'),9000);panel()}pinsNow()}}
  else if(!round.targets.length||round.day!==day()&&(mode!=='tour'||round.targets.every(isFound))||round.targets.every(t=>dist(me,t)>M.max*2.5))newRound(false);
  panel()}
 function locate(){if(sim)return simulate();
@@ -157,7 +172,7 @@ for(const k of['light','dark'])$(k).onclick=()=>{setTheme(k,true);showTheme();dr
 for(const m in MODES)$(m).onclick=()=>{const same=m===mode&&$('sim').checked===sim;save('mls-mode',m);ses.set('mls-sim',$('sim').checked);setLanguage(LANG);if(started){if(same)return $('menu').hidden=true;return location.reload()}begin(m,$('sim').checked)};
 function begin(m,s){started=true;mode=m;sim=s;M=MODES[m];round=load(M.key,{targets:[]});if(m==='sport'&&round.v!==3)round={targets:[]};$('menu').hidden=true;
  round.targets=round.targets.map((t,i)=>({...t,c:t.c??i}));sel=round.targets.find(t=>!isFound(t))?.id??null;showWalk();pinsNow();panel();
- if(round.targets.length&&round.targets.every(isFound))say(tr('The whole round is painted. You can start a new one'));locate()}
+ if(round.targets.length&&round.targets.every(isFound)){if(location.hash==='#collage')showCollage();else say(tr('The whole round is painted. You can start a new one'))}if(location.hash)history.replaceState(null,'',location.pathname+location.search);locate()}
 const again=ses.get('mls-menu');ses.set('mls-menu',0);
 if(mode&&!again)begin(mode,sim);else openMenu();
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

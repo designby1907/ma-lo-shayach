@@ -1,0 +1,48 @@
+/* Rewards: paint drops, encouraging words, and the collage that ends a walk. Used by the map and the camera. */
+const POTS=['#d8432e','#0f7f74','#8a3b8f','#f58fae','#ff9d86','#7fb069','#ffd48a'];
+/* drops of paint flying out of the middle of a box */
+function splash(box){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const s=document.createElement('div');s.className='splash';s.setAttribute('aria-hidden','true');
+ for(let i=0;i<26;i++){const d=document.createElement('i'),a=i*2.4,r=70+(i*53)%130,z=9+(i*7)%20;d.style.cssText=`width:${z}px;height:${z*(.8+(i%3)*.25)}px;background:${POTS[i%POTS.length]};--x:${Math.cos(a)*r}px;--y:${Math.sin(a)*r*.8}px;animation-delay:${(i%5)*35}ms`;s.append(d)}
+ box.append(s);setTimeout(()=>s.remove(),1700);
+ try{navigator.vibrate?.([40,60,40])}catch{}}
+/* distances worth a cheer, once each per day */
+const MARKS=[[500,'Half a kilometre already'],[1000,'A whole kilometre on foot'],[2000,'Two kilometres. The shoes are earning their colours'],[3000,'Three kilometres. You are on a roll'],[5000,'Five kilometres. That is a real walk'],[7500,'Seven and a half kilometres. Impressive'],[10000,'Ten kilometres! Time for some water and a rest']];
+const CHEERS=['Sharp eye!','Another corner in colour','Spot on!','The street looks better already','Well found!'];
+const TOTALS={1:'Your very first painting!',5:'Five paintings already!',10:'Ten paintings. You are an artist!',25:'Twenty-five paintings. A real collection!',50:'Fifty paintings. That is a museum!',100:'One hundred paintings. Incredible!'};
+const cheerFor=total=>tr(TOTALS[total]||CHEERS[total%CHEERS.length]);
+
+/* ---------- the collage: one sheet divided like the logo, each part holding the painting from one place ---------- */
+const mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+const SHEETS={
+ 1:[[[0,0],[1,0],[1,1],[0,1]]],
+ 2:[[[0,0],[1,0],[1,.44],[0,.56]],[[0,.56],[1,.44],[1,1],[0,1]]],
+ 3:[[[0,0],[1,0],[1,.48],[0,.57]],[[0,.57],mix([0,.57],[1,.48],.46),[.55,1],[0,1]],[mix([0,.57],[1,.48],.46),[1,.48],[1,1],[.55,1]]],
+ 4:[[[0,0],[.45,0],mix([0,.47],[1,.54],.54),[0,.47]],[[.45,0],[1,0],[1,.54],mix([0,.47],[1,.54],.54)],[[0,.47],mix([0,.47],[1,.54],.43),[.54,1],[0,1]],[mix([0,.47],[1,.54],.43),[1,.54],[1,1],[.54,1]]],
+ 5:[[[0,0],[.55,0],mix([0,.37],[1,.31],.46),[0,.37]],[[.55,0],[1,0],[1,.31],mix([0,.37],[1,.31],.46)],[[0,.37],[1,.31],[1,.68],[0,.64]],[[0,.64],mix([0,.64],[1,.68],.45),[.55,1],[0,1]],[mix([0,.64],[1,.68],.45),[1,.68],[1,1],[.55,1]]]};
+/* the same gentle wave bends every seam, so neighbouring parts always meet */
+const bend=([x,y])=>[x+.034*Math.sin(y*8+1)*4*x*(1-x),y+.03*Math.sin(x*7.5+.6)*4*y*(1-y)];
+function cellPath(poly,X,Y,W,H){const p=new Path2D();poly.forEach((a,i)=>{const b=poly[(i+1)%poly.length];for(let k=0;k<16;k++){const[x,y]=bend(mix(a,b,k/16));i||k?p.lineTo(X+x*W,Y+y*H):p.moveTo(X+x*W,Y+y*H)}});p.closePath();return p}
+const picture=src=>new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>ok(null);i.src=src});
+/* items: [{pic, text, color}], facts: line of text. Returns a canvas. No location is written on it. */
+async function makeCollage(items,facts,date){
+ await Promise.all(['600 40px Fredoka','700 40px Fredoka','600 30px Assistant'].map(f=>document.fonts.load(f,'Paint אבג').catch(()=>{})));
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d'),INK='#33202e',M=44,W=1080-2*M,H=1060;
+ g.fillStyle='#fff';g.fillRect(0,0,1080,1350);
+ const list=items.slice(0,5),cells=SHEETS[list.length],pics=await Promise.all(list.map(i=>i.pic?picture(i.pic):null));
+ g.save();const frame=new Path2D();frame.roundRect?frame.roundRect(M,M,W,H,46):frame.rect(M,M,W,H);g.clip(frame);
+ const box=poly=>{const q=poly.flatMap((a,i)=>[0,.25,.5,.75].map(k=>bend(mix(a,poly[(i+1)%poly.length],k)))),x=q.map(p=>p[0]),y=q.map(p=>p[1]);return[Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)]};
+ cells.forEach((poly,i)=>{const p=cellPath(poly,M,M,W,H),[x0,y0,x1,y1]=box(poly),w=(x1-x0)*W,h=(y1-y0)*H;g.save();g.clip(p);g.fillStyle=list[i].color;g.fill(p);
+  if(pics[i]){const s=Math.max(w,h)*1.02;g.imageSmoothingQuality='high';g.drawImage(pics[i],M+x0*W+(w-s)/2,M+y0*H+(h-s)/2,s,s)}g.restore()});
+ g.strokeStyle=INK;g.lineWidth=11;g.lineJoin='round';for(const poly of cells)g.stroke(cellPath(poly,M,M,W,H));g.restore();g.strokeStyle=INK;g.lineWidth=12;g.stroke(frame);
+ /* a small tag naming each thing, inside its own part */
+ g.font='600 30px Fredoka,Arial,sans-serif';g.textBaseline='middle';g.textAlign='center';g.direction=DIR;
+ cells.forEach((poly,i)=>{const ctr=poly.reduce((s,p)=>[s[0]+p[0]/poly.length,s[1]+p[1]/poly.length],[0,0]),[,,,y1]=box(poly),[,y0]=box(poly);let t=list[i].text;const max=W*(cells.length>2?.4:.7);while(g.measureText(t).width>max&&t.length>4)t=t.slice(0,-2).trimEnd()+'…';
+  const x=M+ctr[0]*W,w=g.measureText(t).width+44,p=cellPath(poly,M,M,W,H);
+  /* the lowest spot where the whole tag fits inside its part */
+  let y=M+y1*H-46;const fits=()=>[-1,0,1].every(k=>g.isPointInPath(p,x+k*(w/2+10),y+42)&&g.isPointInPath(p,x+k*(w/2+10),y-42));while(!fits()&&y>M+y0*H+46)y-=8;g.beginPath();g.roundRect?g.roundRect(x-w/2,y-27,w,54,27):g.rect(x-w/2,y-27,w,54);g.fillStyle='#fff';g.fill();g.lineWidth=5;g.stroke();g.fillStyle=INK;g.fillText(t,x,y+2)});
+ const logo=await picture('icons/logo.svg');if(logo)g.drawImage(logo,M,1136,137,180);
+ g.fillStyle=INK;g.direction='ltr';g.textAlign='left';g.font='700 66px Fredoka,Arial,sans-serif';g.fillText('Paint by',M+158,1194);g.fillText('Walking',M+158,1262);
+ g.textAlign='right';g.direction=DIR;g.font='600 40px Fredoka,Arial,sans-serif';facts.forEach((f,i)=>g.fillText(f,1080-M,1186+i*50));g.font='600 32px Assistant,Arial,sans-serif';g.fillText(date,1080-M,1186+facts.length*50);
+ return c}
