@@ -1,53 +1,47 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title data-en="Paint by Walking">מה לא שייך</title>
+<title>Paint by Walking</title>
 <script src="lang.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Suez+One&display=swap">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
 <style>
-:root{color-scheme:dark;--cobalt:#1c3b9e;--deep:#122a78;--sun:#ffc928;--ink:#fff}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--cobalt);color:var(--ink);font:16px/1.4 Assistant,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-#stage{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab;background:#8fa9c9}
-#stage:focus-visible{outline:4px solid var(--sun);outline-offset:-4px}
+#stage{overflow:hidden;touch-action:none;cursor:grab;background:#e9dfe2}
+#stage:focus-visible{outline:4px solid var(--teal);outline-offset:-4px}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-#msg{position:absolute;inset-inline:16px;top:16px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--deep);padding:10px 16px;border-radius:8px;font-weight:600;transition:opacity .3s;pointer-events:none}
-#msg.off{opacity:0}
-#panel{padding:12px 16px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px;width:100%;max-width:760px;margin:auto;flex:none}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-h1{font:400 28px/1.05 "Suez One",Georgia,serif;margin:0}
+h1{font-size:26px}
 #items{display:flex;gap:4px;margin:0;padding:0;list-style:none}
-#items li{width:32px;height:32px}
-#items canvas{width:100%;height:100%;filter:brightness(0) invert(1);opacity:.45}
-#items .in canvas{filter:none;opacity:1}
-#items .empty{border:2px dashed #ffffff80;border-radius:50%}
+#items li{width:34px;height:34px}
+#items canvas{width:100%;height:100%;filter:brightness(0);opacity:.35}
+[data-theme=dark] #items canvas{filter:brightness(0) invert(1)}
+#items#items .in canvas{filter:none;opacity:1}
+#items .empty{border:2.5px dashed var(--ink);border-radius:50%}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-button{font:600 16px/1.15 Assistant,Arial,sans-serif;min-height:44px;padding:6px;border:0;border-radius:8px;background:var(--deep);color:#fff;cursor:pointer}
-button[aria-pressed=true]{background:var(--sun);color:#1b1b1b}
-button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-#hint{padding-inline:16px;background:none;box-shadow:inset 0 0 0 2px #fff}
-#win{position:absolute;inset-inline:16px;bottom:16px;margin:auto;max-width:420px;background:var(--deep);padding:16px;border-radius:12px;text-align:center}
-#win h2{font:400 26px/1.1 "Suez One",Georgia,serif;margin:0 0 6px}#win p{margin:0 0 12px}
-a.btn,#win a{display:grid;place-items:center;min-height:48px;padding:6px 16px;border-radius:8px;background:var(--sun);color:#1b1b1b;font-weight:700;text-decoration:none}
-a.btn{background:var(--deep);color:#fff;font-weight:600}
-[hidden]{display:none!important}
-@media(max-width:400px){h1{font-size:22px}#items li{width:26px;height:26px}#hint{padding-inline:10px}}
+.row button{padding-inline:4px;font-size:16px}
+button[aria-pressed=true]{background:var(--coral);color:var(--on)}
+#styles button{min-height:62px;gap:3px;font-size:15px}
+#styles i{display:block;width:100%;height:18px;border-radius:7px;border:2px solid var(--ink)}
+#win{position:absolute;inset-inline:16px;bottom:16px;margin:auto;max-width:420px;background:var(--board);border:3px solid var(--ink);padding:18px;border-radius:20px;text-align:center}
+#win h2{font-size:28px;margin-bottom:6px;overflow-wrap:anywhere}#win p{margin:0 0 12px}
+#win a{display:grid;place-items:center;min-height:54px;border-radius:14px;border:2.5px solid var(--ink);background:var(--coral);color:var(--on);font:600 20px/1.1 Fredoka,Assistant,Arial,sans-serif;text-decoration:none}
+@media(max-width:480px){h1{font-size:21px}#items li{width:27px;height:27px}#items{gap:2px}#hint{padding-inline:10px}}
 @media(max-height:500px){#panel{grid-template-columns:1fr 1fr;max-width:none}.top{grid-column:1/-1}}
 </style>
 </head>
 <body>
-<main id="stage" tabindex="0" aria-label="הציור. גוררים או משתמשים בחצים כדי להסתכל סביב, ונוגעים בחפץ שנשאר אמיתי" data-en-label="The painting. Drag or use the arrow keys to look around, and tap whatever stayed real">
+<main id="stage" tabindex="0" aria-label="The painting. Drag or use the arrow keys to look around, and tap whatever stayed real" data-tl>
 <canvas id="paint"></canvas><canvas id="over"></canvas>
-<div id="win" hidden><h2></h2><p data-en="The painting is saved on your map, on this phone only.">הציור נשמר במפה שלכם, רק בטלפון הזה.</p><a href="./" id="back" data-en="Back to the map">חזרה למפה</a></div>
-<div id="msg" role="status" data-en="The whole street became a painting, but six things stayed real. Drag around and tap them">כל הרחוב הפך לציור, אבל שישה דברים נשארו אמיתיים. גררו וגעו בהם</div>
+<div id="win" hidden><h2></h2><p data-t>The painting is saved on your map, on this phone only.</p><a href="./" id="back" data-t>Back to the map</a></div>
+<div id="msg" role="status" data-t>The whole street became a painting, but six things stayed real. Drag around and tap them</div>
 </main>
 <section id="panel">
-<div class="top"><h1 data-en="Paint by Walking">מה לא שייך</h1><ul id="items" aria-label="חפצים למציאה" data-en-label="Things to find"></ul><button id="hint" data-en="Hint">רמז</button></div>
-<div class="row" id="styles" role="group" aria-label="סגנון" data-en-label="Style"></div>
-<div class="row" id="sources" role="group" aria-label="מה מציירים" data-en-label="What to paint"></div>
+<div class="top"><h1 data-t>Free play</h1><ul id="items" aria-label="Things to find" data-tl></ul><button id="hint" data-t>Hint</button></div>
+<div class="row" id="styles" role="group" aria-label="Style" data-tl></div>
+<div class="row" id="sources" role="group" aria-label="What to paint" data-tl></div>
 </section>
 <input type="file" id="file" accept="image/*" hidden>
 <script>
@@ -56,19 +50,21 @@ translatePage();
 const $=i=>document.getElementById(i), stage=$('stage'), glc=$('paint'), over=$('over'), ox=over.getContext('2d');
 const mk=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const STYLES=[T('אימפרסיוניזם','Impressionism'),T('קוביזם','Cubism'),T('אנימה','Anime')];
+const STYLES=[tr('Impressionism'),tr('Cubism'),tr('Anime')];
 
 /* ---------- target mode: the map sent us here to find one known thing (camera.html#<place id>) ---------- */
 const KINDS={
- bench:{the:T('הספסל','the bench'),v:'נצבע',cls:[70,20,31]},
- drinking_water:{the:T('הברזייה','the drinking fountain'),v:'נצבעה',cls:[105,48,133,139,112,94,43]},
- waste_basket:{the:T('הפח','the bin'),v:'נצבע',cls:[139,112,42,126]},
- fountain:{the:T('המזרקה','the fountain'),v:'נצבעה',cls:[105,133]},
- artwork:{the:T('היצירה','the artwork'),v:'נצבעה',cls:[133,23,44,105]},
- memorial:{the:T('האנדרטה','the memorial'),v:'נצבעה',cls:[133,43,44]},
- bicycle_parking:{the:T('מתקן האופניים','the bike rack'),v:'נצבע',cls:[128]}};
+ bench:{the:tr('the bench'),cls:[70,20,31]},
+ drinking_water:{the:tr('the drinking fountain'),cls:[105,48,133,139,112,94,43]},
+ waste_basket:{the:tr('the bin'),cls:[139,112,42,126]},
+ fountain:{the:tr('the fountain'),cls:[105,133]},
+ artwork:{the:tr('the artwork'),cls:[133,23,44,105]},
+ memorial:{the:tr('the memorial'),cls:[133,43,44]},
+ bicycle_parking:{the:tr('the bike rack'),cls:[128]},
+ /* buildings and sights: too varied to recognise, so the player points at them */
+ museum:{the:tr('the museum'),cls:[133],tap:1},historic:{the:tr('the historic place'),cls:[133],tap:1},sight:{the:tr('the sight'),cls:[133],tap:1}};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-const target=(()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id)return null;const t=load('mls-round',{}).targets?.find(t=>t.id===id);return t&&KINDS[t.kind]?{...t,...KINDS[t.kind]}:null})();
+const target=(()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id)return null;const t=['mls-round','mls-round-tour'].flatMap(k=>load(k,{}).targets||[]).find(t=>t.id===id);return t&&KINDS[t.kind]?{...t,...KINDS[t.kind],...(t.name?{the:t.name[LANG]||t.name.any}:{})}:null})();
 
 /* ---------- real street things for the drawn street, 200x200 box ---------- */
 const P=(c,d,f,s,w)=>{const p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.strokeStyle=s;c.lineWidth=w||8;c.lineCap=c.lineJoin='round';c.stroke(p)}};
@@ -77,12 +73,12 @@ const shade=(c,x,y,a,b)=>{const g=c.createRadialGradient(0,0,0,0,0,1);g.addColor
 const STEEL=['#1b1d1f','#5d6266','#c3c8cb','#6b7074','#24272a'];
 const wood=(c,x,y,w,h,k)=>{c.fillStyle=G(c,0,y,0,y+h,'#b98a5c','#8d5f38','#4d3019');c.fillRect(x,y,w,h);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();for(let i=0;i<7;i++)P(c,`M${x} ${y+1+i*h/6}C${x+w*.3} ${y+i*h/6+Math.sin(i*k)*3} ${x+w*.7} ${y+i*h/6-Math.cos(i*k)*3} ${x+w} ${y+i*h/6+1}`,0,i%2?'#3a221055':'#e0b68744',.8);c.restore();c.fillStyle='#ffe6c466';c.fillRect(x,y,w,1);for(const q of[x+24,x+w-24]){c.fillStyle='#222';c.beginPath();c.arc(q,y+h/2,1.8,0,7);c.fill();c.fillStyle='#ddd';c.fillRect(q-1,y+h/2-1,1,1)}};
 const OBJ=[
-{n:T('הספסל הצטרף','The bench joined'),s:.27,y:.655,d(c){shade(c,100,176,98,11);for(const x of[30,158]){P(c,`M${x} 80L${x+3} 132V174M${x+16} 132V174M${x-4} 134H${x+20}M${x-3} 116H${x+18}V132`,0,'#17191b',6);P(c,`M${x-1} 82L${x+2} 132V172`,0,'#7d8489',1.2)}[84,99,114].forEach((y,i)=>wood(c,8,y,184,11,i+1));wood(c,4,131,192,9,5);wood(c,4,141,192,6,7)}},
-{n:T('הפח הצטרף','The bin joined'),s:.16,y:.645,d(c){shade(c,100,184,64,10);P(c,'M54 58H146L138 184H62Z',G(c,54,0,146,0,'#0e2a1f','#2f6a4f','#7fb79b','#2c5f48','#0b2219'));for(let x=64;x<140;x+=9)P(c,`M${x} 68L${100+(x-100)*.86} 178`,0,'#04140d88',2.4);P(c,'M48 46H152V62H48Z',G(c,48,0,152,0,...STEEL));P(c,'M58 46C62 26 138 26 142 46Z',G(c,58,0,142,0,'#111','#565b5f','#a7adb1','#3a3e41','#111'));P(c,'M74 45C78 35 122 35 126 45Z','#050505');P(c,'M80 100H120V124H80Z','#e9ece8');P(c,'M92 118L100 104L108 118Z',0,'#2b7a4c',3)}},
-{n:T('הפנס הצטרף','The street lamp joined'),s:.42,y:.53,d(c){shade(c,100,192,26,5);P(c,'M96 62H104V188H96Z',G(c,96,0,104,0,...STEEL));P(c,'M88 192L92 168H108L112 192Z',G(c,88,0,112,0,...STEEL));P(c,'M92 110H108V115H92ZM93 70H107V74H93Z',G(c,92,0,108,0,...STEEL));P(c,'M84 58L79 24H121L116 58Z',G(c,79,24,121,58,'#f7f3dfee','#ffe9a8ee','#c9b98aee'));P(c,'M100 34a7 9 0 1 0 .1 0Z','#fffef2');P(c,'M84 58L79 24H121L116 58ZM100 24V30',0,'#1b1d1f',2.6);P(c,'M74 24L92 10H108L126 24Z',G(c,74,0,126,0,...STEEL));P(c,'M100 4V11',0,'#2a2d30',4);P(c,'M88 30L90 52',0,'#ffffffcc',2)}},
-{n:T('העציץ הצטרף','The plant pot joined'),s:.2,y:.635,d(c){shade(c,100,186,60,9);let k=5;const r=()=>(k=k*16807%2147483647)/2147483647;for(let i=0;i<120;i++){const a=-Math.PI*r(),q=20+r()*56,x=100+Math.cos(a)*q*.95,y=112+Math.sin(a)*q,t=r();c.save();c.translate(x,y);c.rotate(a+(r()-.5));c.fillStyle=G(c,0,-5,0,5,t<.3?'#6f9a4c':'#48753a',t<.3?'#2f5427':'#1a3318');c.beginPath();c.ellipse(0,0,13,5,0,0,7);c.fill();c.strokeStyle='#a9c98a66';c.lineWidth=.6;c.beginPath();c.moveTo(-11,0);c.lineTo(11,0);c.stroke();c.restore()}P(c,'M56 116H144L132 186H68Z',G(c,56,0,144,0,'#5c2a19','#b5623f','#d98f69','#9c4e30','#481f12'));P(c,'M50 108H150V124H50Z',G(c,50,0,150,0,'#6b3320','#c4714c','#e6a37e','#a95836','#522415'));P(c,'M54 125H146L145 130H55Z','#0005')}},
-{n:T('התמרור הצטרף','The road sign joined'),s:.31,y:.565,d(c){shade(c,100,193,22,4);P(c,'M97 60H103V192H97Z',G(c,97,0,103,0,...STEEL));P(c,'M83 14H117L141 38V72L117 96H83L59 72V38Z',G(c,59,14,141,96,'#e2473d','#c01f1c','#8a0f10'));P(c,'M84.500 18H115.500L137 39.500V70.500L115.500 92H84.500L63 70.500V39.500Z',0,'#f4f1ec',2.6);c.fillStyle='#f7f4ee';c.font='700 25px Arial,sans-serif';c.textAlign='center';c.fillText(T('עצור','STOP'),100,63);P(c,'M66 40L86 20H100L64 58Z','#ffffff22')}},
-{n:T('האופניים הצטרפו','The bicycle joined'),s:.27,y:.65,d(c){shade(c,100,177,96,8);for(const x of[46,154]){for(let i=0;i<14;i++){const a=i*.449;P(c,`M${x} 138L${x+Math.cos(a)*34} ${138+Math.sin(a)*34}`,0,'#aeb4b8',.7)}c.strokeStyle='#141414';c.lineWidth=5;c.beginPath();c.arc(x,138,36,0,7);c.stroke();c.strokeStyle='#b9bec2';c.lineWidth=1.500;c.beginPath();c.arc(x,138,32.500,0,7);c.stroke();P(c,`M${x} 134a4 4 0 1 0 .1 0Z`,'#555')}const f='M46 138L78 92L132 88L94 138ZM94 138L72 78M154 138L128 74';P(c,f,0,'#0d3f52',6);P(c,f,0,'#2f86a3',3.200);P(c,'M77 91L131 87',0,'#b9e3ef',1);P(c,'M126 74C132 66 148 68 148 78',0,'#202326',4);P(c,'M56 74C64 68 82 70 88 75C80 80 64 80 56 74Z','#231913');P(c,'M94 130a8 8 0 1 0 .1 0Z',0,'#8d9397',2.500);P(c,'M94 138L104 152M98 153H110',0,'#3a3d40',3)}}
+{n:tr('The bench joined'),s:.27,y:.655,d(c){shade(c,100,176,98,11);for(const x of[30,158]){P(c,`M${x} 80L${x+3} 132V174M${x+16} 132V174M${x-4} 134H${x+20}M${x-3} 116H${x+18}V132`,0,'#17191b',6);P(c,`M${x-1} 82L${x+2} 132V172`,0,'#7d8489',1.2)}[84,99,114].forEach((y,i)=>wood(c,8,y,184,11,i+1));wood(c,4,131,192,9,5);wood(c,4,141,192,6,7)}},
+{n:tr('The bin joined'),s:.16,y:.645,d(c){shade(c,100,184,64,10);P(c,'M54 58H146L138 184H62Z',G(c,54,0,146,0,'#0e2a1f','#2f6a4f','#7fb79b','#2c5f48','#0b2219'));for(let x=64;x<140;x+=9)P(c,`M${x} 68L${100+(x-100)*.86} 178`,0,'#04140d88',2.4);P(c,'M48 46H152V62H48Z',G(c,48,0,152,0,...STEEL));P(c,'M58 46C62 26 138 26 142 46Z',G(c,58,0,142,0,'#111','#565b5f','#a7adb1','#3a3e41','#111'));P(c,'M74 45C78 35 122 35 126 45Z','#050505');P(c,'M80 100H120V124H80Z','#e9ece8');P(c,'M92 118L100 104L108 118Z',0,'#2b7a4c',3)}},
+{n:tr('The street lamp joined'),s:.42,y:.53,d(c){shade(c,100,192,26,5);P(c,'M96 62H104V188H96Z',G(c,96,0,104,0,...STEEL));P(c,'M88 192L92 168H108L112 192Z',G(c,88,0,112,0,...STEEL));P(c,'M92 110H108V115H92ZM93 70H107V74H93Z',G(c,92,0,108,0,...STEEL));P(c,'M84 58L79 24H121L116 58Z',G(c,79,24,121,58,'#f7f3dfee','#ffe9a8ee','#c9b98aee'));P(c,'M100 34a7 9 0 1 0 .1 0Z','#fffef2');P(c,'M84 58L79 24H121L116 58ZM100 24V30',0,'#1b1d1f',2.6);P(c,'M74 24L92 10H108L126 24Z',G(c,74,0,126,0,...STEEL));P(c,'M100 4V11',0,'#2a2d30',4);P(c,'M88 30L90 52',0,'#ffffffcc',2)}},
+{n:tr('The plant pot joined'),s:.2,y:.635,d(c){shade(c,100,186,60,9);let k=5;const r=()=>(k=k*16807%2147483647)/2147483647;for(let i=0;i<120;i++){const a=-Math.PI*r(),q=20+r()*56,x=100+Math.cos(a)*q*.95,y=112+Math.sin(a)*q,t=r();c.save();c.translate(x,y);c.rotate(a+(r()-.5));c.fillStyle=G(c,0,-5,0,5,t<.3?'#6f9a4c':'#48753a',t<.3?'#2f5427':'#1a3318');c.beginPath();c.ellipse(0,0,13,5,0,0,7);c.fill();c.strokeStyle='#a9c98a66';c.lineWidth=.6;c.beginPath();c.moveTo(-11,0);c.lineTo(11,0);c.stroke();c.restore()}P(c,'M56 116H144L132 186H68Z',G(c,56,0,144,0,'#5c2a19','#b5623f','#d98f69','#9c4e30','#481f12'));P(c,'M50 108H150V124H50Z',G(c,50,0,150,0,'#6b3320','#c4714c','#e6a37e','#a95836','#522415'));P(c,'M54 125H146L145 130H55Z','#0005')}},
+{n:tr('The road sign joined'),s:.31,y:.565,d(c){shade(c,100,193,22,4);P(c,'M97 60H103V192H97Z',G(c,97,0,103,0,...STEEL));P(c,'M83 14H117L141 38V72L117 96H83L59 72V38Z',G(c,59,14,141,96,'#e2473d','#c01f1c','#8a0f10'));P(c,'M84.500 18H115.500L137 39.500V70.500L115.500 92H84.500L63 70.500V39.500Z',0,'#f4f1ec',2.6);c.fillStyle='#f7f4ee';c.font='700 25px Arial,sans-serif';c.textAlign='center';c.fillText(tr('STOP'),100,63);P(c,'M66 40L86 20H100L64 58Z','#ffffff22')}},
+{n:tr('The bicycle joined'),s:.27,y:.65,d(c){shade(c,100,177,96,8);for(const x of[46,154]){for(let i=0;i<14;i++){const a=i*.449;P(c,`M${x} 138L${x+Math.cos(a)*34} ${138+Math.sin(a)*34}`,0,'#aeb4b8',.7)}c.strokeStyle='#141414';c.lineWidth=5;c.beginPath();c.arc(x,138,36,0,7);c.stroke();c.strokeStyle='#b9bec2';c.lineWidth=1.500;c.beginPath();c.arc(x,138,32.500,0,7);c.stroke();P(c,`M${x} 134a4 4 0 1 0 .1 0Z`,'#555')}const f='M46 138L78 92L132 88L94 138ZM94 138L72 78M154 138L128 74';P(c,f,0,'#0d3f52',6);P(c,f,0,'#2f86a3',3.200);P(c,'M77 91L131 87',0,'#b9e3ef',1);P(c,'M126 74C132 66 148 68 148 78',0,'#202326',4);P(c,'M56 74C64 68 82 70 88 75C80 80 64 80 56 74Z','#231913');P(c,'M94 130a8 8 0 1 0 .1 0Z',0,'#8d9397',2.500);P(c,'M94 138L104 152M98 153H110',0,'#3a3d40',3)}}
 ];
 const raw=OBJ.map(o=>{const k=mk(600,600),c=k.getContext('2d');c.scale(3,3);o.d(c);return k});
 
@@ -218,7 +214,7 @@ const bounds=()=>mode==='demo'?[DW,1]:mode==='photo'?[photo.w,photo.h]:null;
 function clampPan(){const b=bounds();if(!b)return;const f=(v,s,z)=>z<=s?z/2:Math.min(z-s/2,Math.max(s/2,v));px=f(px,asp,b[0]);py=f(py,1,b[1])}
 const SLOTS=[.18,.72,1.22,1.72,2.3,2.92];
 function deal(){
- items=[];skips=[];done=false;dirty=true;miss=0;$('hint').textContent=T('רמז','Hint');
+ items=[];skips=[];done=false;dirty=true;miss=0;$('hint').textContent=tr('Hint');
  if(mode==='demo'&&!target){goal=6;const o=[...OBJ.keys()].sort(()=>Math.random()-.5);items=o.map((k,i)=>{const a=OBJ[k].s;return{o:k,x:SLOTS[i]+rnd(-.07,.07),y:OBJ[k].y,w:a,h:a,r:a*.42,k:raw[k],show:1,t:0}})}
  else goal=target?1:mode==='camera'?5:0;
  list();
@@ -227,7 +223,7 @@ function list(){
  const got=items.filter(i=>i.t).sort((a,b)=>a.t-b.t);
  $('items').replaceChildren(...Array.from({length:goal},(_,i)=>{const li=document.createElement('li'),it=mode==='demo'?items.find(x=>x.o===i):got[i];
   const pic=mode==='demo'&&it?raw[i]:it?.k;li.className=pic?(it.t?'in':''):'empty';if(pic){const c=mk(80,80),f=80/Math.max(pic.width,pic.height);c.getContext('2d').drawImage(pic,40-pic.width*f/2,40-pic.height*f/2,pic.width*f,pic.height*f);li.append(c)}
-  li.setAttribute('aria-label',it?.t?T('נמצא','Found'):T('עוד לא נמצא','Not found yet'));return li}))}
+  li.setAttribute('aria-label',it?.t?tr('Found'):tr('Not found yet'));return li}))}
 let mt;function say(t,ms=3500){const m=$('msg');m.textContent=t;m.classList.remove('off');clearTimeout(mt);mt=setTimeout(()=>m.classList.add('off'),ms)}
 
 /* ---------- camera movement from the picture itself ---------- */
@@ -276,9 +272,9 @@ function frame(now){
   /* a real thing: the untouched picture, seen through the thing's own outline */
   if(i.m){const l=(i.x-px-i.w/2)*h+w/2,t=(i.y-py-i.h/2)*h+h/2;if(mode==='camera'){const W2=Math.max(2,Math.round(i.w*h)),H2=Math.max(2,Math.round(i.h*h));if(tmp.width!==W2||tmp.height!==H2){tmp.width=W2;tmp.height=H2}tx.globalCompositeOperation='copy';tx.drawImage(i.m,0,0,W2,H2);tx.globalCompositeOperation='source-in';tx.drawImage(RAW,-l,-t);put(ox,tmp,i.x,i.y,i.w,OH,OW,i.h)}else put(ox,i.k,i.x,i.y,i.w,OH,OW,i.h)}
   else put(ox,i.k,i.x,i.y,i.w,OH,OW);
-  if(i.t){const p=1-a;ox.fillStyle='#ffc928';for(let k=0;k<16;k++){const g=k*.3927,R=i.r*OH*(.8+p*.7);ox.save();ox.translate((i.x-px)*OH+OW/2+Math.cos(g)*R,(i.y-py)*OH+OH/2+Math.sin(g)*R);ox.rotate(g);ox.beginPath();ox.ellipse(0,0,OH*.014*a+1,OH*.006*a+1,0,0,7);ox.fill();ox.restore()}}}
+  if(i.t){const p=1-a;ox.fillStyle='#ff6a4d';for(let k=0;k<16;k++){const g=k*.3927,R=i.r*OH*(.8+p*.7);ox.save();ox.translate((i.x-px)*OH+OW/2+Math.cos(g)*R,(i.y-py)*OH+OH/2+Math.sin(g)*R);ox.rotate(g);ox.beginPath();ox.ellipse(0,0,OH*.014*a+1,OH*.006*a+1,0,0,7);ox.fill();ox.restore()}}}
  ox.globalAlpha=1;
- if(now<hintT){const t=near();if(t){const X=(t.x-px)*OH+OW/2,Y=(t.y-py)*OH+OH/2,m=OH*.07,cx=Math.max(m,Math.min(OW-m,X)),cy=Math.max(m,Math.min(OH-m,Y)),off=X!==cx||Y!==cy;ox.strokeStyle=ox.fillStyle='#ffc928';ox.lineWidth=OH*.008;
+ if(now<hintT){const t=near();if(t){const X=(t.x-px)*OH+OW/2,Y=(t.y-py)*OH+OH/2,m=OH*.07,cx=Math.max(m,Math.min(OW-m,X)),cy=Math.max(m,Math.min(OH-m,Y)),off=X!==cx||Y!==cy;ox.strokeStyle=ox.fillStyle='#ff6a4d';ox.lineWidth=OH*.008;
   if(off){ox.save();ox.translate(cx,cy);ox.rotate(Math.atan2(Y-cy,X-cx));ox.beginPath();ox.moveTo(m*.7,0);ox.lineTo(-m*.4,-m*.6);ox.lineTo(-m*.15,0);ox.lineTo(-m*.4,m*.6);ox.fill();ox.restore()}else{ox.beginPath();ox.arc(X,Y,t.r*OH*1.25,0,7);ox.stroke()}}}
 }
 const near=()=>items.filter(i=>!i.t&&i.show).sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py))[0];
@@ -287,26 +283,26 @@ function tap(cx,cy){
  const pad=28/H,i=items.filter(i=>!i.t&&i.show&&Math.abs(i.x-x)<Math.max(i.w/2,24/H)+(i.m?pad:0)&&Math.abs(i.y-y)<Math.max(i.h/2,24/H)+(i.m?pad:0)).sort((a,c)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(c.x-x,c.y-y))[0];if(!i&&target&&!done&&live()&&net){byHand((cx-b.left)/W,(cy-b.top)/H);return}if(!i||done)return;
  if(mode==='camera')i.k=snap(i);
  i.t=performance.now();dirty=true;list();const left=goal-items.filter(i=>i.t).length,name=i.o!==undefined?OBJ[i.o].n:i.n;
- if(left>0)say(T(`${name} לציור. ${left===1?'נשאר עוד אחד':'נשארו עוד '+left}`,`${name} the painting. ${left} to go`));else if(target){done=true;items=items.filter(i=>i.t);setTimeout(finish,DUR+500)}else{done=true;$('hint').textContent=T('שוב','Again');say(T('הציור הושלם, הכול שייך','The painting is complete. Everything belongs'),8000)}
+ if(left>0)say(left===1?tr('{thing} the painting. One to go',{thing:name}):tr('{thing} the painting. {n} to go',{thing:name,n:left}));else if(target){done=true;items=items.filter(i=>i.t);setTimeout(finish,DUR+500)}else{done=true;$('hint').textContent=tr('Again');say(tr('The painting is complete. Everything belongs'),8000)}
 }
 /* the person points at the thing themselves when the phone does not recognise it */
 async function byHand(fx,fy){if(looking)return void setTimeout(()=>!done&&!looking&&byHand(fx,fy),300);looking=true;const X=px,Y=py,A=asp,g=session;
- try{const lv=levels(RAW);bx.drawImage(RAW,0,0,M,M);const o=await complete({p:[fx,fy],g:new Uint8Array(Q*Q),n:target.the},lv);if(g!==session||done)return;
-  if(!o){say(T('לא הצלחנו לסמן את זה. התקרבו קצת וגעו באמצע החפץ','That didn\'t work. Move a little closer and tap the middle of it'),5000);return}
-  const w=o.w*A,h=o.h;items=items.filter(i=>i.t);items.push({x:X+(o.x-.5)*A,y:Y+o.y-.5,w,h,r:Math.hypot(w,h)/2,m:o.m,sx:X+(fx-.5)*A,sy:Y+fy-.5,n:target.the,f:o.f,show:1,gone:0,t:0,at:performance.now()});say(T(`זה ${target.the}? געו שוב כדי לצבוע`,`Is this ${target.the}? Tap again to paint it`),6000)
+ try{const lv=levels(RAW);if(target.tap)await pieces(RAW,lv);bx.drawImage(RAW,0,0,M,M);const o=await complete({p:[fx,fy],g:new Uint8Array(Q*Q),n:target.the},lv);if(g!==session||done)return;
+  if(!o){say(tr('That didn\'t work. Move a little closer and tap the middle of it'),5000);return}
+  const w=o.w*A,h=o.h;items=items.filter(i=>i.t);items.push({x:X+(o.x-.5)*A,y:Y+o.y-.5,w,h,r:Math.hypot(w,h)/2,m:o.m,sx:X+(fx-.5)*A,sy:Y+fy-.5,n:target.the,f:o.f,show:1,gone:0,t:0,at:performance.now()});say(tr('Is this {thing}? Tap again to paint it',{thing:target.the}),6000)
  }finally{looking=false}}
 /* keep the finished picture for the map, on this phone only */
 function finish(){const k=mk(300,300),n=Math.min(glc.width,glc.height),i=items.find(i=>i.t),cx=Math.max(n/2,Math.min(glc.width-n/2,(i.x-px)*glc.height+glc.width/2)),cy=Math.max(n/2,Math.min(glc.height-n/2,(i.y-py)*glc.height+glc.height/2));
  k.getContext('2d').drawImage(glc,cx-n/2,cy-n/2,n,n,0,0,300,300);
- const all=load('mls-found',[]).filter(f=>f.id!==target.id);all.push({id:target.id,kind:target.kind,lat:target.lat,lon:target.lon,t:Date.now(),pic:k.toDataURL('image/jpeg',.7)});
+ const all=load('mls-found',[]).filter(f=>f.id!==target.id);all.push({id:target.id,kind:target.kind,lat:target.lat,lon:target.lon,name:target.name,c:target.c,r:target.r,t:Date.now(),pic:k.toDataURL('image/jpeg',.7)});
  while(!save('mls-found',all)){const o=all.find(f=>f.pic);if(!o)break;delete o.pic}
- $('msg').classList.add('off');$('win').querySelector('h2').textContent=T(`${target.the} ${target.v}`,`You painted ${target.the}`);$('win').hidden=false}
+ $('msg').classList.add('off');$('win').querySelector('h2').textContent=tr('You painted {thing}',{thing:target.the});$('win').hidden=false}
 function snap(i){const h=S.height,w=S.width,k=mk(Math.max(2,i.w*h|0),Math.max(2,i.h*h|0)),c=k.getContext('2d');c.drawImage(i.m,0,0,k.width,k.height);c.globalCompositeOperation='source-in';c.drawImage(RAW,-((i.x-px-i.w/2)*h+w/2),-((i.y-py-i.h/2)*h+h/2));return k}
 
 /* ---------- finding real street things, all on the device ----------
    1. DeepLab v3 (MobileNet v2, ADE20K) says WHERE street things are, usually only part of each one.
    2. MagicTouch (MediaPipe interactive segmenter) gets one point inside and returns the WHOLE thing. */
-const N=321,NAMES={20:T('הכיסא הצטרף','The chair joined'),37:T('המנורה הצטרפה','The lamp joined'),42:T('הקופסה הצטרפה','The box joined'),43:T('העמוד הצטרף','The pole joined'),44:T('השלט הצטרף','The sign joined'),48:T('הברזייה הצטרפה','The drinking fountain joined'),70:T('הספסל הצטרף','The bench joined'),88:T('הפנס הצטרף','The street lamp joined'),94:T('העמוד הצטרף','The pole joined'),105:T('המזרקה הצטרפה','The fountain joined'),112:T('החבית הצטרפה','The barrel joined'),126:T('העציץ הצטרף','The plant pot joined'),128:T('האופניים הצטרפו','The bicycle joined'),133:T('הפסל הצטרף','The statue joined'),137:T('הרמזור הצטרף','The traffic light joined'),139:T('הפח הצטרף','The bin joined'),150:T('הדגל הצטרף','The flag joined')},CLS=target?target.cls:Object.keys(NAMES).map(Number),HOT=target?.12:.35,LOW=target?.08:.2;
+const N=321,NAMES={20:tr('The chair joined'),37:tr('The lamp joined'),42:tr('The box joined'),43:tr('The pole joined'),44:tr('The sign joined'),48:tr('The drinking fountain joined'),70:tr('The bench joined'),88:tr('The street lamp joined'),94:tr('The pole joined'),105:tr('The fountain joined'),112:tr('The barrel joined'),126:tr('The plant pot joined'),128:tr('The bicycle joined'),133:tr('The statue joined'),137:tr('The traffic light joined'),139:tr('The bin joined'),150:tr('The flag joined')},CLS=target?target.cls:Object.keys(NAMES).map(Number),HOT=target?.12:.35,LOW=target?.08:.2;
 const Q=128,M=512;let net=null,people=new Uint8Array(128*128),skips=[],miss=0,looking=false,nextLook=0;
 const eye=mk(N,N),ex=eye.getContext('2d',{willReadFrequently:true}),big=mk(M,M),bx=big.getContext('2d',{willReadFrequently:true}),lum=mk(64,64),lx=lum.getContext('2d',{willReadFrequently:true});
 function loadNet(){return net??=(async()=>{
@@ -335,7 +331,7 @@ async function pieces(src,lv){
   if(hot<12||a>Q*Q*.45)continue;
   let tot=0,bi=0;for(let c=0;c<n;c++){tot+=sum[c];if(sum[c]>sum[bi])bi=c}
   if(!target&&CLS[bi]===43&&a>Q*Q*.08)continue;
-  out.push({g,a,pole:!target&&POLES.has(CLS[bi]),p:inner(g),n:target?target.the:sum[bi]/tot>.55?NAMES[CLS[bi]]:T('החפץ הצטרף','It joined')})}
+  out.push({g,a,pole:!target&&POLES.has(CLS[bi]),p:inner(g),n:target?target.the:sum[bi]/tot>.55?NAMES[CLS[bi]]:tr('It joined')})}
  return out.sort((x,y)=>x.pole-y.pole||y.a-x.a)}
 function inner(g){const D=new Float32Array(Q*Q);let b=0;const at=(x,y)=>x<0||y<0||x>=Q||y>=Q?0:D[y*Q+x];
  for(let y=0;y<Q;y++)for(let x=0;x<Q;x++)D[y*Q+x]=g[y*Q+x]?1+Math.min(at(x-1,y),at(x,y-1),at(x-1,y-1)+.4,at(x+1,y-1)+.4):0;
@@ -348,7 +344,7 @@ async function wholeAt([x,y],lv){
   return whole.predict(tf.concat([lift(big,lv),dot],2).expandDims(0)).avgPool(4,4,'valid').squeeze()});
  const d=await t.data();t.dispose();return d}
 function shape(v,name,pt){let x0=Q,x1=-1,y0=Q,y1=-1,a=0;for(let i=0;i<v.length;i++)if(v[i]>.5){a++;const x=i%Q,y=i/Q|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
- const f=a/(Q*Q);if(f<.007||f>.42)return null;
+ const f=a/(Q*Q);if(f<.007||f>(target?.tap?.9:.42))return null;
  const X0=Math.max(0,x0-2),Y0=Math.max(0,y0-2),w=Math.min(Q,x1+3)-X0,h=Math.min(Q,y1+3)-Y0,k=mk(w,h),c=k.getContext('2d'),im=c.createImageData(w,h);
  /* a hair wider than the thing, so nothing of it is cut off */
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let m=0;for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++){const X=x+X0+e,Y=y+Y0+b;if(X>=0&&Y>=0&&X<Q&&Y<Q)m=Math.max(m,v[Y*Q+X]*(b||e?.8:1))}im.data[(y*w+x)*4+3]=255*Math.max(0,Math.min(1,(m-.25)/.35))}
@@ -361,7 +357,7 @@ const gapOK=(a,b,g)=>Math.abs(a.x-b.x)>(a.w+b.w)/2+g||Math.abs(a.y-b.y)>(a.h+b.h
 const fits=(n,list)=>list.every(i=>{const both=n.thin&&i.thin;return(both?Math.hypot(n.x-i.x,n.y-i.y)>1.2:true)&&(i.t||gapOK(n,i,.05))});
 const covers=(o,[x,y])=>o.v[Math.min(Q-1,y*Q|0)*Q+Math.min(Q-1,x*Q|0)]>.5;
 function overlap(a,b){let i=0,s=0,t=0;for(let k=0;k<a.length;k++){const p=a[k]>.5,q=b[k]>.5;s+=p;t+=q;i+=p&&q}return i/Math.max(1,Math.min(s,t))}
-async function complete(c,lv){const v=await wholeAt(c.p,lv);let a=0;for(const z of v)a+=z>.5;const huge=a>Q*Q*.4,u=new Float32Array(Q*Q);for(let i=0;i<u.length;i++)u[i]=huge?c.g[i]:Math.max(v[i],c.g[i]);
+async function complete(c,lv){const v=await wholeAt(c.p,lv);let a=0;for(const z of v)a+=z>.5;const huge=a>Q*Q*(target?.tap?.9:.4),u=new Float32Array(Q*Q);for(let i=0;i<u.length;i++)u[i]=huge?c.g[i]:Math.max(v[i],c.g[i]);
  let all=0,hum=0;for(let i=0;i<u.length;i++)if(u[i]>.5){all++;if(people[i]){hum++;u[i]=0}}
  if(hum>all*.4)return null;
  return shape(oneBody(u),c.n,c.p)}
@@ -376,7 +372,7 @@ async function look(src){
  const A=src.width/src.height,keep=[];for(const o of res){const b={x:o.x*A,y:o.y,w:o.w*A,h:o.h};b.thin=thin(b.w,b.h);if(fits(b,keep)){keep.push(b);o.keep=1}}
  return res.filter(o=>o.keep)}
 async function watch(now){
- if(looking||now<nextLook||done||!live()||!net)return;looking=true;const g=session,still=()=>mode==='camera'&&g===session&&!done;
+ if(looking||now<nextLook||done||!live()||!net||target?.tap)return;looking=true;const g=session,still=()=>mode==='camera'&&g===session&&!done;
  try{
   const X=px,Y=py,A=asp,lv=levels(RAW);bx.drawImage(RAW,0,0,M,M);
   const toW=a=>({x:X+(a.x-.5)*A,y:Y+a.y-.5,w:a.w*A,h:a.h,r:Math.hypot(a.w*A,a.h)/2,m:a.m,sx:X+(a.p[0]-.5)*A,sy:Y+a.p[1]-.5});
@@ -398,8 +394,8 @@ async function watch(now){
   else{const i=items.filter(i=>!i.t&&inside(view(i))).sort((a,b)=>a.at-b.at)[0];
    if(i){i.at=now;const p=view(i),c=cs.find(c=>boxed(i,c.p));const o=await complete({p:c?c.p:p,g:c?c.g:new Uint8Array(Q*Q),n:i.n},lv);if(!still())return;
     if(o&&!i.t&&o.f>i.f*.6&&o.f<i.f*2.5)Object.assign(i,toW(o),{f:o.f})}}
-  if(items.some(i=>i.show&&!i.t))miss=0;else if(++miss%10===(target?4:0))say(target?T(`לא מזהים את ${target.the}? כוונו לשם וגעו בתמונה`,`Not spotting ${target.the}? Point the camera at it and tap it in the picture`):T('חפשו סביבכם ספסל, פח, שלט, עמוד או אופניים','Look around for a bench, a bin, a sign, a pole or a bicycle'),7000);
- }catch(e){console.warn(e);nextLook=1e12;say(T('זיהוי החפצים לא עובד בדפדפן הזה, אבל הציור ממשיך','This browser can\'t recognise things, but the painting goes on'),7000)}
+  if(items.some(i=>i.show&&!i.t))miss=0;else if(++miss%10===(target?4:0))say(target?tr('Not spotting {thing}? Point the camera at it and tap it in the picture',{thing:target.the}):tr('Look around for a bench, a bin, a sign, a pole or a bicycle'),7000);
+ }catch(e){console.warn(e);nextLook=1e12;say(tr('This browser can\'t recognise things, but the painting goes on'),7000)}
  finally{looking=false;if(nextLook<1e12)nextLook=performance.now()+250}
 }
 
@@ -410,33 +406,33 @@ stage.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down
 stage.addEventListener('pointerup',e=>{if(down&&down.m<12)tap(e.clientX,e.clientY);down=null});
 stage.addEventListener('pointercancel',()=>down=null);
 stage.addEventListener('keydown',e=>{const d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(d&&mode!=='camera'){px+=d[0]*.12;py+=d[1]*.12;clampPan();dirty=true;e.preventDefault()}});
-$('hint').onclick=()=>{if(done){deal();if(mode==='photo')findInPhoto();else say(mode==='camera'?T('ממשיכים לחפש','Keep looking'):T('הדברים האמיתיים עברו מקום','The real things have moved'));return}if(!near()){say(mode==='camera'?T('עוד לא רואים כאן חפץ. כוונו לספסל, פח, שלט או עמוד','Nothing spotted here yet. Point at a bench, a bin, a sign or a pole'):T('אין כאן חפץ לחפש','There is nothing to find here'));return}hintT=performance.now()+2500;dirty=true};
+$('hint').onclick=()=>{if(done){deal();if(mode==='photo')findInPhoto();else say(mode==='camera'?tr('Keep looking'):tr('The real things have moved'));return}if(!near()){say(mode==='camera'?tr('Nothing spotted here yet. Point at a bench, a bin, a sign or a pole'):tr('There is nothing to find here'));return}hintT=performance.now()+2500;dirty=true};
 const press=(id,i)=>{for(const[k,b]of[...$(id).children].entries())if(b.tagName==='BUTTON')b.setAttribute('aria-pressed',k===i)};
-$('styles').append(...STYLES.map((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{st=i;save('mls-style',i);press('styles',i);dirty=true};return b}));
-const SRC=[['demo',T('רחוב מצויר','Drawn street'),()=>go('demo')],['camera',T('מצלמה','Camera'),cam],['photo',T('תמונה שלי','My photo'),()=>$('file').click()]];
-if(target){document.querySelector('h1').textContent=T('מצאו את ','Find ')+target.the;const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=T('חזרה למפה','Back to the map');a.style.gridColumn='1/-1';$('sources').append(a);$('hint').hidden=true;$('items').hidden=true}
+$('styles').append(...STYLES.map((n,i)=>{const b=document.createElement('button');const sw=document.createElement('i');sw.style.background=['repeating-linear-gradient(100deg,#ff9d86 0 5px,#ffcdb8 5px 9px,#8a5a9c 9px 13px,#7fb069 13px 18px)','conic-gradient(from 20deg at 40% 60%,#d8432e 0 70deg,#ffcdb8 0 150deg,#0f7f74 0 220deg,#f58fae 0 300deg,#8a5a9c 0)','linear-gradient(90deg,#f58fae 0 33%,#ffe2cf 0 66%,#7fb069 0)'][i];b.append(sw,n);b.onclick=()=>{st=i;save('mls-style',i);press('styles',i);dirty=true};return b}));
+const SRC=[['demo',tr('Drawn street'),()=>go('demo')],['camera',tr('Camera'),cam],['photo',tr('My photo'),()=>$('file').click()]];
+if(target){document.querySelector('h1').textContent=tr('Find {thing}',{thing:target.the});const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('Back to the map');a.style.gridColumn='1/-1';$('sources').append(a);$('hint').hidden=true;$('items').hidden=true}
 else $('sources').append(...SRC.map(([,n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;return b}));
-async function findInPhoto(){const g=session,f=photo;say(T('מחפשים מה בתמונה ישאר אמיתי','Choosing what stays real in your photo'),60000);
+async function findInPhoto(){const g=session,f=photo;say(tr('Choosing what stays real in your photo'),60000);
  try{const r=await look(f.k);if(g!==session)return;items=r.map(a=>{const k=mk(Math.max(2,a.w*f.k.width|0),Math.max(2,a.h*f.k.height|0)),c=k.getContext('2d');c.drawImage(a.m,0,0,k.width,k.height);c.globalCompositeOperation='source-in';c.drawImage(f.k,-(a.x-a.w/2)*f.k.width,-(a.y-a.h/2)*f.k.height);const w=a.w*f.w,h=a.h*f.h;return{x:a.x*f.w,y:a.y*f.h,w,h,r:Math.hypot(w,h)/2,m:a.m,k,n:a.n,show:1,t:0}});
-  goal=items.length;list();dirty=true;say(goal?T(`${goal===1?'דבר אחד נשאר אמיתי':goal+' דברים נשארו אמיתיים'}. גררו וגעו`,`${goal===1?'One thing':goal+' things'} stayed real. Drag around and tap`):T('לא מצאנו כאן חפץ מתאים. נסו תמונה עם ספסל, פח, שלט או אופניים','Nothing suitable here. Try a photo with a bench, a bin, a sign or a bicycle'),7000)
- }catch(e){if(g===session)say(T('זיהוי החפצים לא נטען. נסו שוב','Recognition didn\'t load. Try again'),7000)}}
+  goal=items.length;list();dirty=true;say(goal===1?tr('One thing stayed real. Drag around and tap'):goal?tr('{n} things stayed real. Drag around and tap',{n:goal}):tr('Nothing suitable here. Try a photo with a bench, a bin, a sign or a bicycle'),7000)
+ }catch(e){if(g===session)say(tr('Recognition didn\'t load. Try again'),7000)}}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;video=null}
 function go(m){session++;nextLook=0;if(m!=='camera')stop();mode=m;const b=bounds();if(b){px=b[0]/2;py=b[1]/2}else{px=py=0;ref=null}clampPan();press('sources',SRC.findIndex(s=>s[0]===m));deal()}
 async function cam(){
- if(mode==='camera'){go('demo');say(T('המצלמה כבויה','Camera is off'));return}
- say(T('פותחים מצלמה','Opening the camera'),9000);
+ if(mode==='camera'){go('demo');say(tr('Camera is off'));return}
+ say(tr('Opening the camera'),9000);
  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  stop();stream=s;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();video=v;s.getVideoTracks()[0].onended=()=>{if(stream===s)go('demo')};go('camera');say(T('המצלמה פועלת. טוענים את זיהוי החפצים, רגע','Camera is on. Loading recognition, one moment'),60000);const g=session;loadNet().then(()=>{if(g===session)say(target?T(`כוונו אל ${target.the}. מה שנשאר אמיתי בתוך הציור, געו בו`,`Point at ${target.the}. When it stays real inside the painting, tap it`):T('הסתובבו לאט. מה שנשאר אמיתי, געו בו','Turn slowly. Tap whatever stays real'),6000)},()=>{if(g===session)say(T('זיהוי החפצים לא נטען. כבו את המצלמה ונסו שוב','Recognition didn\'t load. Turn the camera off and try again'),9000)})
- }catch(e){say(target?T('אין גישה למצלמה. אשרו מצלמה בהגדרות האתר בדפדפן ורעננו','No camera access. Allow the camera in your browser\'s site settings and reload'):T('המצלמה לא זמינה כאן. אפשר לאשר אותה בהגדרות האתר בדפדפן, או לבחור תמונה','The camera isn\'t available. Allow it in your browser\'s site settings, or choose a photo'),12000)}
+  stop();stream=s;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();video=v;s.getVideoTracks()[0].onended=()=>{if(stream===s)go('demo')};go('camera');say(tr('Camera is on. Loading recognition, one moment'),60000);const g=session;loadNet().then(()=>{if(g===session)say(target?target.tap?tr('Point at {thing} and tap it in the picture',{thing:target.the}):tr('Point at {thing}. When it stays real inside the painting, tap it',{thing:target.the}):tr('Turn slowly. Tap whatever stays real'),6000)},()=>{if(g===session)say(tr('Recognition didn\'t load. Turn the camera off and try again'),9000)})
+ }catch(e){say(target?tr('No camera access. Allow the camera in your browser\'s site settings and reload'):tr('The camera isn\'t available. Allow it in your browser\'s site settings, or choose a photo'),12000)}
 }
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.src=u;
  try{await im.decode();const k0=Math.min(1,1800/Math.max(im.width,im.height)),k=mk(im.width*k0|0,im.height*k0|0);k.getContext('2d').drawImage(im,0,0,k.width,k.height);
-  const a=k.width/k.height,h=Math.max(1.3,asp*1.3/a);photo={k,w:h*a,h};go('photo');findInPhoto()}catch{say(T('לא הצלחנו לפתוח את התמונה. נסו קובץ JPG או PNG','Couldn\'t open that picture. Try a JPG or PNG'))}URL.revokeObjectURL(u)};
+  const a=k.width/k.height,h=Math.max(1.3,asp*1.3/a);photo={k,w:h*a,h};go('photo');findInPhoto()}catch{say(tr('Couldn\'t open that picture. Try a JPG or PNG'))}URL.revokeObjectURL(u)};
 
 /* ---------- start ---------- */
-if(!gl)say(T('הדפדפן הזה לא תומך בגרפיקה שהמשחק צריך. נסו דפדפן אחר','This browser doesn\'t support the graphics the game needs. Try another one'),1e6);
+if(!gl)say(tr('This browser doesn\'t support the graphics the game needs. Try another one'),1e6);
 else{
- glInit();size();st=load('mls-style',0);press('styles',st);go('demo');if(target)setTimeout(cam);else{const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=T('למפה','To the map');a.style.gridColumn='1/-1';$('sources').append(a)}
+ glInit();size();st=load('mls-style',0);press('styles',st);go('demo');if(target)setTimeout(cam);else{const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('To the map');a.style.gridColumn='1/-1';$('sources').append(a)}
  const ro=new ResizeObserver(size);ro.observe(stage);
  glc.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true});glc.addEventListener('webglcontextrestored',()=>{glInit();lost=false;size()});
  addEventListener('pagehide',stop);

@@ -1,0 +1,21 @@
+/* Paint by Walking: a clean colouring sheet. White ground, dark outlines, coral in the lead; strong colour comes from the paintings and the painted map. */
+@font-face{font-family:Fredoka;src:url(vendor/fonts/fredoka-hebrew-wght-normal.woff2);font-weight:300 700;font-display:swap;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Fredoka;src:url(vendor/fonts/fredoka-latin-wght-normal.woff2);font-weight:300 700;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+@font-face{font-family:Assistant;src:url(vendor/fonts/assistant-hebrew-wght-normal.woff2);font-weight:200 800;font-display:swap;unicode-range:U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F}
+@font-face{font-family:Assistant;src:url(vendor/fonts/assistant-latin-wght-normal.woff2);font-weight:200 800;font-display:swap;unicode-range:U+0000-00FF,U+2000-206F,U+20AC}
+:root{color-scheme:light;--ink:#33202e;--board:#fff;--blush:#ffe9e2;--line:#b9a5ae;--coral:#d8432e;--teal:#0f7f74;--on:#fff}
+:root[data-theme=dark]{color-scheme:dark;--ink:#f8e8e6;--board:#231a26;--blush:#46292d;--line:#7d6877;--coral:#ff7d63;--teal:#45c2b1;--on:#231a26}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--board);color:var(--ink);font:17px/1.4 Assistant,Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3{font-family:Fredoka,Assistant,Arial,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,.btn{font:600 17px/1.15 Fredoka,Assistant,Arial,sans-serif;min-height:46px;padding:6px 14px;border:2.5px solid var(--ink);border-radius:14px;background:var(--board);color:var(--ink);cursor:pointer;text-decoration:none;display:grid;place-items:center;text-align:center}
+button:active,.btn:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.main{background:var(--coral);color:var(--on);font-size:20px;min-height:56px}
+#stage{position:relative;flex:1;min-height:0;border-bottom:3px solid var(--ink)}
+#msg{position:absolute;z-index:900;inset-inline:16px;top:14px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--board);padding:10px 16px;border-radius:14px;font-weight:600;transition:opacity .3s;pointer-events:none}
+#msg.off{opacity:0}
+#panel{padding:12px 16px max(12px,env(safe-area-inset-bottom));display:grid;gap:10px;width:100%;max-width:760px;margin:auto;flex:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
