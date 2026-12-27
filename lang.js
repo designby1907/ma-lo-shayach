@@ -74,6 +74,8 @@ he:{name:'עברית',dir:'rtl',words:{
  "That does not look like {thing}. Move closer and tap it again": "זה לא נראה כמו {thing}. התקרבו וגעו שוב",
  "It is not here": "זה לא כאן",
  "Thanks. That place is off your map": "תודה. המקום הזה ירד מהמפה שלכם",
+ "Test distances: everything is close together": "מרחקי בדיקה: הכול קרוב",
+ "test distances": "מרחקי בדיקה",
  "Again": "שוב",
  "Anime": "אנימה",
  "Artwork": "יצירת אומנות",

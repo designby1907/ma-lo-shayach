@@ -16,6 +16,11 @@ const MODES={
  tour:{key:'mls-round-tour',stops:5,min:60,max:2600,ideal:800,apart:220,near:60,box:.021},
  /* on the way: things along a walk the player is making anyway */
  way:{key:'mls-round-way',stops:5,near:30,shortest:250,longest:6000}};
+for(const m of Object.values(MODES))Object.assign(m,{r:80,paint:125,gap:170,leg:350,slack:110});MODES.tour.r=270;
+/* test walks: opening the site once with #test makes everything close together, on this phone only, until switched off in the menu */
+if(location.hash==='#test'){save('mls-test',true);history.replaceState(null,'',location.pathname+location.search)}
+const TEST=load('mls-test',false);
+if(TEST){Object.assign(MODES.sport,{min:15,max:260,ideal:60,apart:45,r:35});Object.assign(MODES.tour,{min:15,max:700,ideal:120,apart:60,r:50,near:35});Object.assign(MODES.way,{shortest:60,gap:45,leg:80,slack:50,r:35});for(const m of Object.values(MODES))m.paint=45}
 let mode=load('mls-mode',null),M=MODES[mode]||MODES.sport,sim=!!ses.get('mls-sim'),started=false;
 let picking=false,goal=null,me=null,acc=0,follow=true,sel=null,busy=false,tried='',round=load(M.key,{targets:[]});
 const found=load('mls-found',[]),mine=load('mls-mine',[]);
@@ -44,13 +49,13 @@ draw('grey','sheet');
 function redraw(){for(const[p,k]of[['grey','sheet'],['color','paint']])drawn[p]?.getMaplibreMap().setStyle(mapStyle(k,theme(),LANG))}
 /* one wobbly region per place, always the same shape: first an outline, later a patch of paint */
 function region(p,r=p.r||130){p={...p,...p.z};const s=hash(p.id)%97,k=Math.cos(p.lat*Math.PI/180);return Array.from({length:48},(_,i)=>{const a=i*Math.PI/24,q=r*(1+.12*Math.sin(a*2+s)+.09*Math.sin(a*3+s*2.3)+.03*Math.sin(a*7+s));return[p.lat+Math.sin(a)*q/111320,p.lon+Math.cos(a)*q/(111320*k)]})}
-function reveal(){if(found.length)draw('color','paint');map.getPane('color').style.clipPath='path("'+(found.map(f=>'M'+region(f,Math.max(f.r||130,125)).map(c=>{const q=map.latLngToLayerPoint(c);return q.x.toFixed(1)+' '+q.y.toFixed(1)}).join('L')+'Z').join('')||'M0 0Z')+'")'}
+function reveal(){if(found.length)draw('color','paint');map.getPane('color').style.clipPath='path("'+(found.map(f=>'M'+region(f,Math.max(f.r||130,M.paint)).map(c=>{const q=map.latLngToLayerPoint(c);return q.x.toFixed(1)+' '+q.y.toFixed(1)}).join('L')+'Z').join('')||'M0 0Z')+'")'}
 /* 'zoom' also fires on every step of a two-finger move, so the paint stays on its street */
 map.on('zoom zoomend viewreset moveend',reveal);map.on('dragstart',()=>{follow=false;$('here').hidden=!me});
 const pins=L.layerGroup().addTo(map),dot=L.marker([0,0],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[34,46]}),interactive:false,zIndexOffset:900});
 const isFound=t=>found.some(f=>f.id===t.id&&f.t>=(round.t||0));
 function pinsNow(){pins.clearLayers();
- for(const f of found){const c=paint(f);L.polygon(region(f,Math.max(f.r||130,125)),{color:INK(),weight:2.5,fillColor:c,fillOpacity:.04,interactive:false}).addTo(pins);
+ for(const f of found){const c=paint(f);L.polygon(region(f,Math.max(f.r||130,M.paint)),{color:INK(),weight:2.5,fillColor:c,fillOpacity:.04,interactive:false}).addTo(pins);
   const e=el('div',{className:'pic'});e.style.setProperty('--c',c);const ok=/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.pic||'');if(ok)e.style.backgroundImage=`url(${f.pic})`;
   const b=el('div',{dir:DIR});if(ok)b.append(el('img',{src:f.pic,alt:''}));b.append(label(f)+', '+new Date(f.t).toLocaleDateString(LANG==='en'?'en-GB':LANG));
   L.marker([f.lat,f.lon],{icon:L.divIcon({className:'',html:e,iconSize:[54,54]}),alt:label(f)}).bindPopup(b,{minWidth:220}).addTo(pins)}
@@ -106,7 +111,7 @@ async function showCollage(){const L1=painted();if(!L1.length)return;const n=L1.
 
 /* ---------- walking ---------- */
 let last=null;const w0=load('mls-walk',{});let walk=w0.day===day()?w0.m:0;
-const showWalk=()=>$('walk').replaceChildren(sim?tr('Trial'):walk<1000?tr('{n} m',{n:Math.round(walk)}):tr('{n} km',{n:(walk/1000).toFixed(1)}),...(sim?[]:[el('small',{textContent:tr('walked today')})]));
+const showWalk=()=>$('walk').replaceChildren(sim?tr('Trial'):walk<1000?tr('{n} m',{n:Math.round(walk)}):tr('{n} km',{n:(walk/1000).toFixed(1)}),...(sim?[]:[el('small',{textContent:TEST?tr('test distances'):tr('walked today')})]));
 function step(p,t){ /* count real walking only: good fixes, real movement, walking speed */
  if(sim||acc>25)return;if(!last){last={...p,t};return}const d=dist(last,p),s=(t-last.t)/1000;if(d<Math.max(10,acc*.7))return;if(d/s<3){const was=walk;walk+=d;save('mls-walk',{day:day(),m:walk});showWalk();if(round.targets.length){round.m=(round.m||0)+d;save(M.key,round)}const mark=MARKS.findLast(k=>was<k[0]&&walk>=k[0]);if(mark)cheer(tr('{n} km',{n:mark[0]/1000}),tr(mark[1]))}last={...p,t}}
 function at(lat,lon,a,t){const first=!me;me={lat,lon};acc=a;step(me,t);dot.setLatLng([lat,lon]);if(first){dot.addTo(map);map.setView([lat,lon],mode==='tour'?15:16)}else if(follow)map.panTo([lat,lon],{animate:false});
@@ -142,24 +147,24 @@ async function around(){
 /* things unlike each other and apart, so a round is a real walk; what was found long ago may come back */
 function choose(all,bins){
  const ago=new Map(found.map(f=>[f.id,f.t])),old=new Set(round.targets.map(t=>t.id)),count={};for(const p of all)count[p.kind]=(count[p.kind]||0)+1;
- const pool=all.map(p=>({...p,d:dist(me,p)})).filter(p=>p.d>M.min&&p.d<M.max&&(mode==='tour'||p.kind!=='waste_basket'||bins)&&!(Date.now()-(ago.get(p.id)||0)<14*864e5));
+ const pool=all.map(p=>({...p,d:dist(me,p)})).filter(p=>p.d>M.min&&p.d<M.max&&(mode==='tour'||p.kind!=='waste_basket'||bins)&&(TEST||!(Date.now()-(ago.get(p.id)||0)<14*864e5)));
  const out=[];while(out.length<M.stops){let best=null,bs=-1e9;for(const p of pool){if(out.some(o=>o.id===p.id||dist(o,p)<M.apart))continue;
    const s=(out.some(o=>o.kind===p.kind)?mode==='tour'?-.7:-2.500:0)+(mode==='tour'?(p.wiki?2:0)+(p.name?.5:-1):(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0))-Math.abs(p.d-M.ideal)/M.ideal-(old.has(p.id)?1.5:0)+Math.random()*1.4;if(s>bs){bs=s;best=p}}if(!best)break;out.push(best)}
  if(mode==='sport'&&!bins&&out.length<2)return choose(all,true);
  /* list them in walking order: always the nearest next */
  const line=[];let p=me;while(out.length){out.sort((a,b)=>dist(p,a)-dist(p,b));p=out.shift();line.push(p)}
- return line.map(({d,...t},i)=>({...t,c:i,...(mode==='tour'?{r:270}:hide(t))}))}
+ return line.map(({d,...t},i)=>({...t,c:i,...(mode==='tour'?{r:M.r}:hide(t))}))}
 /* a search area around the thing, but never centred on it */
-function hide(t){const r=80,a=Math.random()*6.283,q=r*(.2+Math.random()*.35);return{r,z:{lat:t.lat+Math.sin(a)*q/111320,lon:t.lon+Math.cos(a)*q/(111320*Math.cos(t.lat*Math.PI/180))}}}
+function hide(t){const r=M.r,a=Math.random()*6.283,q=r*(.2+Math.random()*.35);return{r,z:{lat:t.lat+Math.sin(a)*q/111320,lon:t.lon+Math.cos(a)*q/(111320*Math.cos(t.lat*Math.PI/180))}}}
 /* along the walk: one area for each stretch of it, and never a real detour */
 function chooseWay(all){
- const D=dist(me,goal),n=Math.max(1,Math.min(M.stops,Math.round(D/350))),room=Math.max(110,D*.14),ago=new Map(found.map(f=>[f.id,f.t])),out=[];
- const pool=all.filter(p=>p.kind!=='waste_basket'&&!(Date.now()-(ago.get(p.id)||0)<14*864e5)).map(p=>{const a=dist(me,p),b=dist(p,goal);return{...p,extra:a+b-D,f:(a*a-b*b+D*D)/(2*D*D)}}).filter(p=>p.extra<room&&p.f>.08&&p.f<.97);
- for(let i=0;i<n;i++){let best=null,bs=-1e9;for(const p of pool){if(p.f<i/n||p.f>=(i+1)/n||out.some(o=>dist(o,p)<170))continue;
+ const D=dist(me,goal),n=Math.max(1,Math.min(M.stops,Math.round(D/M.leg))),room=Math.max(M.slack,D*.14),ago=new Map(found.map(f=>[f.id,f.t])),out=[];
+ const pool=all.filter(p=>p.kind!=='waste_basket'&&(TEST||!(Date.now()-(ago.get(p.id)||0)<14*864e5))).map(p=>{const a=dist(me,p),b=dist(p,goal);return{...p,extra:a+b-D,f:(a*a-b*b+D*D)/(2*D*D)}}).filter(p=>p.extra<room&&p.f>.08&&p.f<.97);
+ for(let i=0;i<n;i++){let best=null,bs=-1e9;for(const p of pool){if(p.f<i/n||p.f>=(i+1)/n||out.some(o=>dist(o,p)<M.gap))continue;
    const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)-(out.some(o=>o.kind===p.kind)?1.6:0)-p.extra/room+Math.random()*1.4;if(s>bs){bs=s;best=p}}if(best)out.push(best)}
  return out.sort((a,b)=>a.f-b.f).map(({f,extra,...t},i)=>({...t,c:i,...hide(t)}))}
 async function newRound(byHand){if(busy||!me)return;const k=mode+cell(me.lat)+','+cell(me.lon);if(!byHand&&tried===k)return;tried=k;busy=true;panel();
- try{const t=mode==='way'?chooseWay([...await around(),...mine]):choose([...await around(),...(mode==='tour'?[]:mine)]);const to=mode==='way'?{dest:goal}:{};picking=false;round={...to,v:3,day:day(),t:Date.now(),targets:t};
+ try{const t=mode==='way'?chooseWay([...await around(),...mine]):choose([...await around(),...(mode==='tour'?[]:mine)]);const to=mode==='way'?{dest:goal}:{};picking=false;round={...to,test:TEST,v:3,day:day(),t:Date.now(),targets:t};
   if(!t.length)say(mode==='way'?tr('Nothing is mapped along this way. Have a good walk, or choose another destination'):mode==='tour'?tr('No sights are mapped around here. Try the sporty walk'):tr('Nothing is mapped nearby. Next to a bench or a drinking fountain, press Add a thing'),9000);
   else say(mode!=='tour'?tr('Somewhere in each outlined area, one thing stayed real. Go and look'):t.length===1?tr('One thing is waiting nearby'):tr('{n} things are waiting nearby. Start with the closest',{n:t.length}));
   save(M.key,round);sel=null;pick(t[0]?.id??null);if(t.length||round.dest)map.fitBounds([[me.lat,me.lon],...(round.dest?[[round.dest.lat,round.dest.lon]]:[]),...t.map(p=>[spot(p).lat,spot(p).lon])],{paddingTopLeft:[50,100],paddingBottomRight:[50,50],maxZoom:17}),follow=false,$('here').hidden=false
@@ -172,15 +177,16 @@ function addThing(k){$('adder').close();const p={id:'m'+Date.now(),kind:k,...me}
  round.v=3;round.day=day();round.targets=[p,...round.targets.filter(t=>!isFound(t))].slice(0,M.stops).map((t,i)=>({...t,c:i}));save(M.key,round);pick(p.id);say(tr('Added to your map. You can open the camera'))}
 
 /* ---------- menu: language and way of playing, asked once and kept ---------- */
-function openMenu(){$('menu').hidden=false;$('back').hidden=!started;$('add').hidden=!started||mode!=='sport';$('sim').checked=sim;for(const m in MODES)$(m).classList.toggle('on',m===mode);drawHero($('hero'))}
+function openMenu(){$('menu').hidden=false;$('testRow').hidden=!TEST;$('back').hidden=!started;$('add').hidden=!started||mode!=='sport';$('sim').checked=sim;for(const m in MODES)$(m).classList.toggle('on',m===mode);drawHero($('hero'))}
 $('open').onclick=openMenu;$('back').onclick=()=>$('menu').hidden=true;
 $('langs').append(...Object.entries(LANGUAGES).map(([k,l])=>{const b=el('button',{textContent:l.name,lang:k,onclick:()=>{if(k===LANG)return;setLanguage(k);ses.set('mls-menu',1);location.reload()}});b.setAttribute('aria-pressed',k===LANG);return b}));
 function showTheme(){for(const k of['light','dark'])$(k).setAttribute('aria-pressed',k===theme())}showTheme();
 for(const k of['light','dark'])$(k).onclick=()=>{setTheme(k,true);showTheme();redraw();drawHero($('hero'));if(started){pinsNow();panel()}};
 for(const m in MODES)$(m).onclick=()=>{const same=m===mode&&$('sim').checked===sim;save('mls-mode',m);ses.set('mls-sim',$('sim').checked);setLanguage(LANG);if(started){if(same)return $('menu').hidden=true;return location.reload()}begin(m,$('sim').checked)};
-function begin(m,s){started=true;mode=m;sim=s;M=MODES[m];round=load(M.key,{targets:[]});if(m==='sport'&&round.v!==3)round={targets:[]};$('menu').hidden=true;if(ses.get('mls-dropped')){ses.set('mls-dropped',0);setTimeout(()=>say(tr('Thanks. That place is off your map')),600)}
+function begin(m,s){started=true;mode=m;sim=s;M=MODES[m];round=load(M.key,{targets:[]});if(m==='sport'&&round.v!==3)round={targets:[]};if(!!round.test!==TEST)round={targets:[]};$('menu').hidden=true;if(ses.get('mls-dropped')){ses.set('mls-dropped',0);setTimeout(()=>say(tr('Thanks. That place is off your map')),600)}
  round.targets=round.targets.map((t,i)=>({...t,c:t.c??i}));sel=round.targets.find(t=>!isFound(t))?.id??null;showWalk();pinsNow();panel();
  if(round.targets.length&&round.targets.every(isFound)){if(location.hash==='#collage')showCollage();else say(tr('The whole round is painted. You can start a new one'))}if(location.hash)history.replaceState(null,'',location.pathname+location.search);locate()}
+$('test').onchange=()=>{save('mls-test',false);ses.set('mls-menu',1);location.reload()};
 const again=ses.get('mls-menu');ses.set('mls-menu',0);
 if(mode&&!again)begin(mode,sim);else openMenu();
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});

@@ -21,7 +21,7 @@ Three ways to play: **Sporty**, a hunt near home where the map shows three areas
 - `style.css`, `icons/`: shared look, logo and app icons
 - `model/`, `vendor/`: recognition models, libraries and fonts
 
-No build step. To run it locally: `python3 -m http.server`, then open `http://localhost:8000`. Camera and location need `localhost` or HTTPS.
+No build step. Opening the site with `#test` puts everything close together, on that phone only, until it is switched off in the menu. To run it locally: `python3 -m http.server`, then open `http://localhost:8000`. Camera and location need `localhost` or HTTPS.
 
 ## Privacy
 
