@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <title>Paint by Walking</title>
-<script src="lang.js"></script>
-<script src="party.js"></script>
+<script src="lang.js?v=b6f10943"></script>
+<script src="party.js?v=f5ffd0d4"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=e38580c5">
 <style>
 #stage{overflow:hidden;touch-action:none;cursor:grab;background:#e9dfe2}
 #stage:focus-visible{outline:4px solid var(--teal);outline-offset:-4px}
@@ -40,7 +40,8 @@ button[aria-pressed=true]{background:var(--coral);color:var(--on)}
 #win #cheer{font:600 20px/1.25 Fredoka,Assistant,Arial,sans-serif;color:var(--coral);margin-bottom:4px}
 #win a{display:grid;place-items:center;min-height:54px;border-radius:14px;border:2.5px solid var(--ink);background:var(--coral);color:var(--on);font:600 20px/1.1 Fredoka,Assistant,Arial,sans-serif;text-decoration:none}
 @media(max-width:480px){h1{font-size:21px}#items li{width:27px;height:27px}#items{gap:2px}#hint{padding-inline:10px}}
-@media(max-height:500px){#panel{grid-template-columns:1fr 1fr;max-width:none}.top{grid-column:1/-1}}
+@media(max-height:500px){#panel{gap:7px;padding-block:8px}#styles button{min-height:46px}#styles i{height:10px}#shutter{width:50px;height:50px;bottom:8px}}
+@media(max-height:500px) and (orientation:landscape){#panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:none}.top{grid-column:1/-1}#styles{margin-inline:0;padding-inline:0;align-content:start}}
 </style>
 </head>
 <body>
