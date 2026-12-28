@@ -12,6 +12,8 @@ Four ways to play: **Sporty**, a hunt near home, one area at a time, chosen from
 
 **Places people discover** (`camera.html#found`): point at something worth finding, and its painting becomes the clue for whoever looks for it. The map shows only an area; hints shrink it step by step. Places are kept in the browser and can be saved to a file and loaded on another phone.
 
+**Photographs of mapped places** come from Wikimedia Commons, through Wikidata or a picture tag on the map, and are painted on the phone. They are used only when the licence is free and the sources agree on the location; the author and licence are shown with the clue.
+
 ## Files
 
 - `index.html`, `map.js`: the menu, the map, rounds, walking distance

@@ -62,6 +62,15 @@ async function makeCollage(items,facts,date){
 /* ---------- places people discovered: the painting is the clue ---------- */
 const CLUE=/^data:image\/jpeg;base64,[\w+/=]+$/;
 /* draws the clue into a canvas: the whole painting, or only a detail of the thing when the place asks for a riddle */
-async function drawClue(c,p,whole){const i=await picture(p.clue);if(!i)return;const g=c.getContext('2d'),[x,y,s]=!whole&&p.part&&p.focus||[.5,.5,1],n=i.width*s,l=Math.max(0,Math.min(i.width-n,i.width*x-n/2)),t=Math.max(0,Math.min(i.height-n,i.height*y-n/2));g.imageSmoothingQuality='high';g.drawImage(i,l,t,n,n,0,0,c.width,c.height)}
+async function drawClue(c,p,whole,fit){const i=await picture(p.clue);if(!i)return;const g=c.getContext('2d');
+ /* photographs are rarely square: fill the small frame, and show all of it in the large one */
+ if(fit)c.height=c.width;if(i.width!==i.height){if(fit)c.height=Math.round(c.width*Math.min(1.3,i.height/i.width));const z=Math[fit?'min':'max'](c.width/i.width,c.height/i.height),w=i.width*z,h=i.height*z;g.clearRect(0,0,c.width,c.height);g.drawImage(i,(c.width-w)/2,(c.height-h)/2,w,h);return}
+ const [x,y,s]=!whole&&p.part&&p.focus||[.5,.5,1],n=i.width*s,l=Math.max(0,Math.min(i.width-n,i.width*x-n/2)),t=Math.max(0,Math.min(i.height-n,i.height*y-n/2));g.imageSmoothingQuality='high';g.drawImage(i,l,t,n,n,0,0,c.width,c.height)}
 /* how hard it is to notice: the size of the search area, and how close one has to stand */
 const EASE={miss:{hr:45,near:35},usual:{hr:90,near:60},far:{hr:150,near:170}};
+/* ---------- photographs of mapped places, from Wikimedia ---------- */
+/* a place of remembrance is often mapped as plain artwork; its name gives it away */
+const REMEMBER=/אנדרט|זיכרון|זכרון|לזכר|נופלים|חללי(?!ת)|שואה|נרצח|יד ל|יזכור|גבורה|memorial|commemorat|holocaust|remembrance|victims|fallen|cenotaph/i;
+const FREE=/^(cc0|public domain|pd\b|cc by(-sa)? [\d.]+)/i;
+/* the file behind an OpenStreetMap picture tag, only when it is on Wikimedia Commons */
+function commonsFile(v){try{v=String(v||'').split(';')[0].trim();if(/^File:/i.test(v))return v.slice(5).replace(/_/g,' ');const u=new URL(v);if(!/^(upload|commons)\.wikimedia\.org$/.test(u.hostname))return null;const s=u.pathname.split('/').map(decodeURIComponent);if(s[1]==='wiki')return/^File:/i.test(s[2])?s.slice(2).join('/').slice(5).replace(/_/g,' '):null;return(s.includes('thumb')?s.at(-2):s.at(-1)).replace(/_/g,' ')}catch{return null}}
