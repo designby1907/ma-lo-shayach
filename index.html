@@ -37,6 +37,11 @@
 #targets b{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 #targets small{font:600 14px/1.1 Assistant,Arial,sans-serif}
 #targets [aria-pressed=true]{background:var(--c);color:var(--on)}
+#clue{display:grid;grid-template-columns:92px 1fr;gap:12px;align-items:center;text-align:start;padding:8px}#clue canvas{width:92px;height:92px;border-radius:9px;display:block}#clue b{display:block;font-size:20px}#clue #clueSay{font:600 16px/1.3 Assistant,Arial,sans-serif}
+#targets.slim button,#targets.slim .later{min-height:62px}#targets.slim .pot{display:none}
+#look canvas{display:block;width:100%;height:auto;border-radius:12px;margin-bottom:10px}#look button{width:100%}
+#mineBox{max-height:calc(100% - 24px);overflow-y:auto}#mineList{display:grid;gap:8px;margin-bottom:12px}.mineRow{display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:center}.mineRow canvas{width:64px;height:64px;border-radius:8px;display:block}.mineRow b{overflow-wrap:anywhere}
+.btn.main{background:var(--coral);color:var(--on)}
 .later{display:grid;place-items:center;border:2.5px dashed var(--line);border-radius:14px;color:var(--ink);opacity:.75;font-weight:600}
 .pot{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:3px solid var(--c);background:var(--board);color:var(--c)}
 .pot.in{background:var(--c);color:var(--on)}
@@ -57,12 +62,11 @@ dialog::backdrop{background:#33202eaa}
 dialog h2{font-size:26px;margin-bottom:8px}dialog p{margin:0 0 12px}
 #done{padding:16px;max-height:calc(100% - 24px);overflow-y:auto;text-align:center}#done p{margin-bottom:10px;font-weight:600}
 #done img{display:block;width:auto;max-width:100%;height:auto;max-height:52vh;margin:0 auto 12px;border-radius:8px}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .main,#shut{grid-column:1/-1}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .main,#shut,#mineShut{grid-column:1/-1}
 #cheer{position:absolute;z-index:960;inset:0;margin:auto;width:min(310px,82%);height:fit-content;background:var(--board);border:3px solid var(--ink);border-radius:24px;padding:18px 20px;text-align:center;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
 #cheer b{display:block;font:700 46px/1 Fredoka,Arial,sans-serif;color:var(--coral);margin-bottom:6px}#cheer span{font:600 19px/1.25 Fredoka,Assistant,Arial,sans-serif}
 @keyframes pop{from{transform:scale(.5);opacity:0}}
 @media(prefers-reduced-motion:reduce){#cheer{animation:none}}
-#kinds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 /* menu */
 #menu{position:fixed;inset:0;z-index:2000;background:var(--board);overflow-y:auto;display:grid;grid-template-rows:clamp(180px,27vh,360px) auto}
 #hero{position:relative;border-bottom:3px solid var(--ink);background:var(--board);overflow:hidden}
@@ -91,7 +95,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 @media(min-width:860px){#menu{grid-template-rows:none;grid-template-columns:1.1fr 1fr}#hero{border-bottom:0;border-inline-end:3px solid var(--ink)}#sheet{align-content:center;padding:32px}.brand{margin-top:0}}
 @media(max-height:600px){#targets button{min-height:64px}#targets .pot{display:none}}
 </style>
-<script src="lang.js?v=6d0fd6f1"></script>
+<script src="lang.js?v=7e98b7ae"></script>
 </head>
 <body>
 <main id="stage"><div id="map" dir="ltr"></div>
@@ -100,6 +104,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 <div id="msg" role="status" class="off"></div><button id="here" hidden aria-label="Where am I" data-tl><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></main>
 <section id="panel">
 <div id="targets" role="group" aria-label="Things nearby" data-tl></div>
+<button id="clue" hidden><canvas width="240" height="240"></canvas><span><b data-t>Where is this?</b><span id="clueSay"></span></span></button>
 <div class="go three"><button id="cam" class="main" disabled></button><a class="btn" id="nav" target="_blank" rel="noopener" hidden data-t>Directions</a><a class="btn" id="read" target="_blank" rel="noopener" hidden data-t>Its story</a><button id="hint" hidden data-t>Hint</button><button id="fresh" data-t>New round</button></div>
 </section>
 <section id="menu" hidden>
@@ -114,21 +119,23 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 <button id="tour"><svg viewBox="0 0 64 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20L32 5l26 15zM12 26v18M25 26v18M39 26v18M52 26v18M6 50h52"/></svg><b data-t>Tourist</b><span data-t>A route between five sights, to get to know the city</span></button>
 <button id="way"><svg viewBox="0 0 64 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 30V6h14l-4 5 4 5H44"/><path d="M6 48c14 4 10-14 22-12s8 14 20 6" stroke-dasharray="1 8"/></svg><b data-t>On the way</b><span data-t>Choose where you are going, and find things as you walk</span></button>
 </div>
+<div class="links"><a class="btn main" href="camera.html#found" data-t>I found a place</a><button id="mineOpen" data-t>My places</button></div>
 <div><h2 class="cap" data-t>Painting style</h2><div class="styles" id="styles" role="group" aria-label="Painting style" data-tl></div><p id="styleNote" role="status" hidden></p></div>
 <label><input type="checkbox" id="sim"><span data-t>Trial from home: tap the map instead of walking</span></label>
 <label id="testRow" hidden><input type="checkbox" id="test" checked><span data-t>Test distances: everything is close together</span></label>
-<div class="links"><a class="btn" href="camera.html#learn" data-t>How to play</a><button id="now" data-t>Right here</button><button id="add" hidden data-t>Add a thing</button><button id="back" hidden data-t>Back to the map</button></div>
+<div class="links"><a class="btn" href="camera.html#learn" data-t>How to play</a><button id="now" data-t>Right here</button><button id="back" hidden data-t>Back to the map</button></div>
 <p><b data-t>On the way, watch the street, not the screen.</b> <span data-t>The camera opens only when you arrive.</span></p>
 <p data-t>Your exact location, progress and paintings stay on the phone. To show the map and what is on it, the OpenFreeMap and OpenStreetMap servers receive the general area.</p>
 </div></section>
 <dialog id="done"><h2 data-t>The picture you made</h2><p id="doneText"></p><img id="sheetPic" alt="Collage of the paintings from this walk" data-ta><div class="acts"><button id="share" class="main" data-t>Share</button><a class="btn" id="keep" download="paint-by-walking.jpg" data-t>Save picture</a><button id="after"></button><button id="shut" data-t>Close</button></div></dialog>
-<dialog id="adder"><h2 data-t>What is here?</h2><p data-t>Stand right next to it. It is saved on your map, on this phone.</p><div id="kinds"></div></dialog>
+<dialog id="look"><canvas width="560" height="560"></canvas><p></p><button data-t>Close</button></dialog>
+<dialog id="mineBox"><h2 data-t>My places</h2><p id="mineNote"></p><div id="mineList"></div><div class="acts"><a class="btn main" href="camera.html#found" data-t>I found a place</a><button id="mineOut" data-t>Save to a file</button><button id="mineIn" data-t>Load from a file</button><button id="mineShut" data-t>Close</button></div><input type="file" id="mineFile" accept=".json,application/json" hidden></dialog>
 <script src="vendor/leaflet/leaflet.js?v=db49d009"></script>
 <script src="vendor/maplibre/maplibre-gl.js?v=e9981d34"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js?v=1e6cf8cb"></script>
 <script src="mapstyle.js?v=58c347bf"></script>
 <script src="hero.js?v=ccd8f25b"></script>
-<script src="party.js?v=c5b63635"></script>
-<script src="map.js?v=d8397621"></script>
+<script src="party.js?v=2dc0bd9a"></script>
+<script src="map.js?v=17343893"></script>
 </body>
 </html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Paint by Walking</title>
-<script src="lang.js?v=6d0fd6f1"></script>
-<script src="party.js?v=c5b63635"></script>
+<script src="lang.js?v=7e98b7ae"></script>
+<script src="party.js?v=2dc0bd9a"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -29,7 +29,12 @@ button[aria-pressed=true]{background:var(--coral);color:var(--on)}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}#flash.go{animation:flash .45s ease-out}@keyframes flash{from{opacity:.85}to{opacity:0}}
 #shot{border:3px solid var(--ink);border-radius:20px;background:var(--board);color:var(--ink);padding:14px;width:min(420px,calc(100% - 28px));max-height:calc(100% - 24px);overflow-y:auto}#shot::backdrop{background:#1a1218bb}
 #shot img{display:block;max-width:100%;max-height:62vh;margin:0 auto 12px;border-radius:10px}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .main{grid-column:1/-1}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts .main,#noPlace{grid-column:1/-1}
+#clue{position:absolute;z-index:5;top:76px;inset-inline-start:14px;width:104px;height:104px;padding:0;border-width:3px;overflow:hidden;touch-action:manipulation}#stage #clue canvas{position:static;width:100%;height:100%}#clue.large{width:min(78%,340px);height:auto;aspect-ratio:1}
+#place{border:3px solid var(--ink);border-radius:20px;background:var(--board);color:var(--ink);padding:16px;width:min(420px,calc(100% - 24px));max-height:calc(100% - 20px);overflow-y:auto}#place::backdrop{background:#1a1218bb}
+#place form{display:grid;gap:12px}#clueView{display:block;width:min(100%,240px);margin:auto;border-radius:12px;border:2.5px solid var(--ink)}
+#place label{display:flex;gap:10px;align-items:center;min-height:40px;font-weight:600}#place input:is([type=checkbox],[type=radio]){width:24px;height:24px;flex:none;accent-color:var(--coral)}
+#place fieldset{border:0;padding:0;margin:0}#place legend{font-weight:600;padding:0}#place .field{display:grid;gap:4px}#place .field input{font:inherit;min-height:46px;border:2.5px solid var(--ink);border-radius:12px;padding:6px 12px;background:var(--board);color:inherit;width:100%}
 #win{z-index:6;position:absolute;inset-inline:16px;bottom:16px;margin:auto;max-width:420px;background:var(--board);border:3px solid var(--ink);padding:18px;border-radius:20px;text-align:center}
 #win h2{font-size:28px;margin-bottom:6px;overflow-wrap:anywhere}#win p{margin:0 0 12px}
 #win #cheer{font:600 20px/1.25 Fredoka,Assistant,Arial,sans-serif;color:var(--coral);margin-bottom:4px}
@@ -44,6 +49,7 @@ button[aria-pressed=true]{background:var(--coral);color:var(--on)}
 <canvas id="paint"></canvas><canvas id="over"></canvas>
 <div id="flash" aria-hidden="true"></div>
 <button id="shutter" aria-label="Take a picture" data-tl><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13.500" r="3.800"/></svg></button>
+<button id="clue" hidden aria-label="The painting to look for" data-tl><canvas width="420" height="420"></canvas></button>
 <div id="win" hidden><h2></h2><p id="cheer"></p><p class="new" id="fresh" hidden></p><p data-t>The painting is saved on your map, on this phone only.</p><a href="./" id="back" data-t>Back to the map</a></div>
 <div id="msg" role="status"></div>
 </main>
@@ -53,6 +59,13 @@ button[aria-pressed=true]{background:var(--coral);color:var(--on)}
 <div class="row" id="sources" role="group" aria-label="What to paint" data-tl></div>
 </section>
 <dialog id="shot"><img id="shotPic" alt="The painting you just took" data-ta><div class="acts"><button id="shotShare" class="main" data-t>Share</button><a class="btn" id="shotKeep" data-t>Save picture</a><button id="shotShut" data-t>Close</button></div></dialog>
+<dialog id="place"><form><canvas id="clueView" width="420" height="420"></canvas>
+<label><input type="checkbox" id="part"><span data-t>Show only a detail, as a riddle</span></label>
+<fieldset><legend data-t>How easy is it to notice?</legend><label><input type="radio" name="ease" value="miss"><span data-t>Easy to miss</span></label><label><input type="radio" name="ease" value="usual" checked><span data-t>Usual</span></label><label><input type="radio" name="ease" value="far"><span data-t>Seen from afar</span></label></fieldset>
+<label class="field"><span data-t>Name, shown after it is found</span><input id="pName" maxlength="40" autocomplete="off"></label>
+<label class="field"><span data-t>A hint in words, if someone is stuck</span><input id="pSay" maxlength="120" autocomplete="off"></label>
+<label><input type="checkbox" id="safe" required><span data-t>It can be reached and seen from a pavement or a path, it is not in a playground or a school, and there are no people in the picture</span></label>
+<div class="acts"><button class="main" data-t>Mark it on the map</button><button type="button" id="noPlace" data-t>Back</button></div></form></dialog>
 <input type="file" id="file" accept="image/*" hidden>
 <script>
 {
@@ -71,14 +84,17 @@ const KINDS={
  artwork:{the:tr('the artwork'),cls:[133,23,44,105],any:1},
  memorial:{the:tr('the memorial'),cls:[133,43,44],any:1},
  bicycle_parking:{the:tr('the bike rack'),cls:[128]},
+ place:{the:tr('the place'),cls:[133],big:1},
  /* big things. In the tourist mode the player points at them; in a hunt any building or tree is recognised, and the compass checks the direction */
  museum:{the:tr('the museum'),cls:HOUSE,big:1},historic:{the:tr('the historic place'),cls:HOUSE,big:1},sight:{the:tr('the sight'),cls:HOUSE,big:1},building:{the:tr('the special building'),cls:HOUSE,big:1},tree:{the:tr('the tree'),cls:[5,73],big:1}};
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
-const target=(()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id)return null;const t=['mls-round','mls-round-tour','mls-round-way'].flatMap(k=>load(k,{}).targets||[]).find(t=>t.id===id);return t&&KINDS[t.kind]?{...t,...KINDS[t.kind],...(t.name?{the:t.name[LANG]||t.name.any}:{}),tap:!t.z&&KINDS[t.kind].big}:null})();
+/* #found: someone discovered a place and points at it. Otherwise a target comes from the map; places people discovered carry a painting as the clue */
+const FIND=location.hash==='#found',own=load('mls-mine',[]).find(p=>p.id===decodeURIComponent(location.hash.slice(1))&&p.clue);
+const target=FIND?{...KINDS.place,id:'',kind:'place',tap:1}:(()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id)return null;const t=['mls-round','mls-round-tour','mls-round-way'].flatMap(k=>load(k,{}).targets||[]).find(t=>t.id===id);return t&&KINDS[t.kind]?{...t,...KINDS[t.kind],...(t.name?{the:t.name[LANG]||t.name.any}:{}),tap:!!own||!t.z&&KINDS[t.kind].big}:null})();
 
 /* three ways in: from the map to one place, #learn for the first-time example, otherwise five things right here */
 const LEARN=!target&&location.hash==='#learn',TESTING=load('mls-test',false)===true;
-const hushed=()=>!!target?.z&&!target.hint;
+const hushed=()=>!!target?.z&&!target.hint&&!own;
 /* ---------- real street things for the drawn street, 200x200 box ---------- */
 const P=(c,d,f,s,w)=>{const p=new Path2D(d);if(f){c.fillStyle=f;c.fill(p)}if(s){c.strokeStyle=s;c.lineWidth=w||8;c.lineCap=c.lineJoin='round';c.stroke(p)}};
 const G=(c,x0,y0,x1,y1,...s)=>{const g=c.createLinearGradient(x0,y0,x1,y1);s.forEach((v,i)=>g.addColorStop(i/(s.length-1),v));return g};
@@ -332,7 +348,10 @@ function frame(now){
 }
 const near=()=>items.filter(i=>!i.t&&i.show).sort((a,b)=>Math.hypot(a.x-px,a.y-py)-Math.hypot(b.x-px,b.y-py))[0];
 function tap(cx,cy){
- const b=stage.getBoundingClientRect(),x=(cx-b.left-W/2)/H+px,y=(cy-b.top-H/2)/H+py;
+ const b=stage.getBoundingClientRect();
+ if(FIND){if(mode!=='demo')byHand((cx-b.left)/W,(cy-b.top)/H);return}
+ if(own&&!done&&tooFar()){say(tr('Not here yet. What you are looking for is a little further on'),5000);return}
+ const x=(cx-b.left-W/2)/H+px,y=(cy-b.top-H/2)/H+py;
  const pad=28/H,i=items.filter(i=>!i.t&&i.show&&Math.abs(i.x-x)<Math.max(i.w/2,24/H)+(i.m?pad:0)&&Math.abs(i.y-y)<Math.max(i.h/2,24/H)+(i.m?pad:0)).sort((a,c)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(c.x-x,c.y-y))[0];if(!i&&target&&hushed()&&!done){say(tr('That is part of the painting. Look for what stayed real, or ask for a hint'));return}if(!i&&target&&!done&&live()&&net){byHand((cx-b.left)/W,(cy-b.top)/H);return}if(!i||done)return;
  if(mode==='camera')i.k=snap(i);
  i.t=performance.now();dirty=true;list();const left=goal-items.filter(i=>i.t).length,name=i.o!==undefined?OBJ[i.o].n:i.n;
@@ -344,6 +363,8 @@ if(target?.z){here=(()=>{try{return sessionStorage.getItem('mls-sim')==='true'?n
  if(here){addEventListener('deviceorientationabsolute',e=>{if(e.alpha===null)return;const[a,b,g]=[e.alpha,e.beta,e.gamma].map(v=>v*Math.PI/180),x=-Math.cos(a)*Math.sin(g)-Math.sin(a)*Math.sin(b)*Math.cos(g),y=-Math.sin(a)*Math.sin(g)+Math.cos(a)*Math.sin(b)*Math.cos(g);heading=Math.atan2(x,y)});
   navigator.geolocation?.watchPosition(p=>here={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy},()=>{},{enableHighAccuracy:true,maximumAge:5000})}}
 function facing(){if(heading===null||!here)return true;const y=(target.lat-here.lat)*111320,x=(target.lon-here.lon)*111320*Math.cos(here.lat*Math.PI/180),d=Math.hypot(x,y);let e=Math.abs(Math.atan2(x,y)-heading)%(2*Math.PI);if(e>Math.PI)e=2*Math.PI-e;return e<.7+Math.atan2((here.acc||10)+8,Math.max(d,1))}
+/* the painting is the clue, so the only check is standing in the right place */
+function tooFar(){if(!here)return false;const y=(target.lat-here.lat)*111320,x=(target.lon-here.lon)*111320*Math.cos(here.lat*Math.PI/180);return Math.hypot(x,y)>(own.near||60)+Math.min(here.acc||10,30)}
 /* the person points at the thing themselves when the phone does not recognise it */
 /* a tap waits for its turn instead of getting lost, and goes before the next automatic look */
 let tapWaits=0;
@@ -351,7 +372,7 @@ async function byHand(fx,fy,sure){const mine=++tapWaits;while(looking){await new
  try{const lv=levels(RAW);await pieces(RAW,lv);bx.drawImage(RAW,0,0,M,M);const c={p:[fx,fy],g:new Uint8Array(Q*Q),n:target.the},o=await complete(c,lv,sure);if(g!==session||done)return;
   if(c.wrong){refusedAt=[fx,fy];if(++refused>1)$('hint').hidden=false,$('hint').textContent=tr('It really is'),$('hint').onclick=()=>{$('hint').hidden=true;byHand(...refusedAt,true)};say(refused>1?tr('Still does not look like {thing}. If you are sure, press It really is',{thing:target.the}):tr('That does not look like {thing}. Move closer and tap it again',{thing:target.the}),7000);return}
   if(!o){say(tr('That didn\'t work. Move a little closer and tap the middle of it'),5000);return}
-  const w=o.w*A,h=o.h;items=items.filter(i=>i.t);items.push({x:X+(o.x-.5)*A,y:Y+o.y-.5,w,h,r:Math.hypot(w,h)/2,m:o.m,sx:X+(fx-.5)*A,sy:Y+fy-.5,n:target.the,f:o.f,show:1,gone:0,t:0,at:performance.now()});say(tr('Is this {thing}? Tap again to paint it',{thing:target.the}),6000)
+  const w=o.w*A,h=o.h;items=items.filter(i=>i.t);items.push({x:X+(o.x-.5)*A,y:Y+o.y-.5,w,h,r:Math.hypot(w,h)/2,m:o.m,sx:X+(fx-.5)*A,sy:Y+fy-.5,n:target.the,f:o.f,show:1,gone:0,t:0,at:performance.now()});if(FIND){const i=items.at(-1);if(mode==='photo')i.k=snap(i);dirty=true;$('use').hidden=false;say(tr('Is all of it marked? Tap again to correct it, or press This is it'),8000);return}say(own?tr('Is this what the painting shows? Tap again to paint it'):tr('Is this {thing}? Tap again to paint it',{thing:target.the}),6000)
  }finally{looking=false}}
 /* the map can be wrong: things get moved or were marked in the wrong place. Drop this one and never offer it again */
 function notHere(){save('mls-missing',[...load('mls-missing',[]),target.id].slice(-300));for(const k of['mls-round','mls-round-tour','mls-round-way']){const r=load(k,null);if(r?.targets?.some(t=>t.id===target.id)){r.targets=r.targets.filter(t=>t.id!==target.id);save(k,r)}}try{sessionStorage.setItem('mls-dropped','1')}catch{}location.href='./'}
@@ -370,7 +391,9 @@ function finish(){const n=Math.min(glc.width,glc.height),i=items.find(i=>i.t),cx
  for(const[i,b]of[...$('styles').children].entries())if(styleOpen(i))b.classList.remove('locked');
  const got=freshStyles();$('fresh').hidden=!got.length;$('fresh').textContent=got.map(n=>tr('New style: {name}. Choose it in the camera',{name:n})).join(' ');
  if(last){const b=$('back');b.href='./#collage';b.textContent=tr('See your collage')}
- $('hint').hidden=true;$('msg').classList.add('off');$('win').querySelector('h2').textContent=tr('You painted {thing}',{thing:target.the});$('cheer').textContent=cheerFor(total);$('win').hidden=false;$('shutter').hidden=true;splash($('stage'))}
+ $('hint').hidden=true;$('msg').classList.add('off');$('win').querySelector('h2').textContent=tr('You painted {thing}',{thing:target.the});$('cheer').textContent=cheerFor(total);$('win').hidden=false;$('shutter').hidden=true;$('clue').hidden=true;
+ /* a place of remembrance is not a party */
+ if(target.kind==='memorial')$('cheer').textContent='';else splash($('stage'))}
 function snap(i){const h=S.height,w=S.width,k=mk(Math.max(2,i.w*h|0),Math.max(2,i.h*h|0)),c=k.getContext('2d');c.drawImage(i.m,0,0,k.width,k.height);c.globalCompositeOperation='source-in';c.drawImage(RAW,-((i.x-px-i.w/2)*h+w/2),-((i.y-py-i.h/2)*h+h/2));return k}
 
 /* ---------- finding real street things, all on the device ----------
@@ -441,7 +464,7 @@ const share=(u,m)=>{let n=0,s=0;for(let i=0;i<u.length;i++)if(u[i]>.5){n++;s+=m[
 function unswallow(v,g){if(!backMap||target?.big||target?.tap||!(sizeOf(g)>0)||!(share(v,backMap)>.75&&share(v,thingMap)<.2))return v;return share(g,thingMap)>=.4&&sizeOf(g)>=.01?Float32Array.from(g):null}
 async function complete(c,lv,sure){const v=unswallow(await wholeAt(c.p,lv),c.g);if(!v){c.wrong=true;return null}let a=0;for(const z of v)a+=z>.5;const huge=a>Q*Q*(target?.big?.9:.4),u=new Float32Array(Q*Q);/* one tree, not the whole wood; one building, not the whole street */
  const alone=target?.big&&a>Q*Q*.007;for(let i=0;i<u.length;i++)u[i]=alone?v[i]:huge?c.g[i]:Math.max(v[i],c.g[i]);
- let all=0,hum=0;for(let i=0;i<u.length;i++)if(u[i]>.5){all++;if(people[i]){hum++;u[i]=0}}
+ let all=0,hum=0;for(let i=0;i<u.length;i++)if(u[i]>.5){all++;if(people[i]&&!target?.tap){hum++;u[i]=0}} /* statues look like people: when a person points, trust them */
  if(hum>all*.4)return null;
  if(!sure&&!plausible(u)){c.wrong=true;return null}
  return shape(oneBody(u),c.n,c.p)}
@@ -496,27 +519,48 @@ $('hint').onclick=()=>{if(done){deal();if(mode==='photo')findInPhoto();else say(
 const press=(id,i)=>{for(const[k,b]of[...$(id).children].entries())if(b.tagName==='BUTTON'&&!b.id)b.setAttribute('aria-pressed',k===i)};
 fillStyles($('styles'),i=>{st=i;press('styles',i);dirty=true},t=>say(t,5000));
 const SRC=[['camera',tr('Camera'),cam],['photo',tr('My photo'),()=>$('file').click()]];
-if(target){const head=()=>document.querySelector('h1').textContent=hushed()?tr('What stayed real?'):tr('Find {thing}',{thing:target.the});head();const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('Back to the map');const no=document.createElement('button');no.id='gone';no.textContent=tr('It is not here');no.hidden=hushed();no.onclick=notHere;$('sources').style.gridTemplateColumns='repeat(auto-fit,minmax(120px,1fr))';$('sources').append(a,no);$('hint').hidden=!hushed();$('hint').onclick=()=>{target.hint=1;for(const k of['mls-round','mls-round-way']){const r=load(k,{targets:[]}),t=r.targets.find(t=>t.id===target.id);if(t){t.hint=1;save(k,r)}}$('hint').hidden=true;$('gone').hidden=false;head();say(tr('Hint: {thing}',{thing:target.the}),7000)};$('items').hidden=true}
+const link=(t,h)=>{const a=document.createElement('a');a.className='btn';a.href=h;a.textContent=t;return a};
+if(FIND){document.querySelector('h1').textContent=tr('I found a place');$('hint').hidden=$('items').hidden=$('shutter').hidden=true;$('sources').style.gridTemplateColumns='1fr 1fr';
+ const u=document.createElement('button');u.id='use';u.className='main';u.hidden=true;u.style.gridColumn='1/-1';u.textContent=tr('This is it');u.onclick=useThis;const b=link(tr('Back to the menu'),'./#menu');b.style.gridColumn='1/-1';
+ $('sources').append(...SRC.map(([,n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;return b}),u,b)}
+else if(own){document.querySelector('h1').textContent=tr('Where is this?');$('hint').hidden=$('items').hidden=true;const t=load('mls-round',{targets:[]}).targets.find(t=>t.id===own.id),no=document.createElement('button');no.textContent=tr('It is not here');no.onclick=notHere;$('sources').style.gridTemplateColumns='1fr 1fr';$('sources').append(link(tr('Back to the map'),'./'),no);
+ $('clue').hidden=false;drawClue($('clue').firstChild,own,t?.whole);$('clue').onclick=()=>$('clue').classList.toggle('large');$('clue').addEventListener('pointerdown',e=>e.stopPropagation())}
+else if(target){const head=()=>document.querySelector('h1').textContent=hushed()?tr('What stayed real?'):tr('Find {thing}',{thing:target.the});head();const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('Back to the map');const no=document.createElement('button');no.id='gone';no.textContent=tr('It is not here');no.hidden=hushed();no.onclick=notHere;$('sources').style.gridTemplateColumns='repeat(auto-fit,minmax(120px,1fr))';$('sources').append(a,no);$('hint').hidden=!hushed();$('hint').onclick=()=>{target.hint=1;for(const k of['mls-round','mls-round-way']){const r=load(k,{targets:[]}),t=r.targets.find(t=>t.id===target.id);if(t){t.hint=1;save(k,r)}}$('hint').hidden=true;$('gone').hidden=false;head();say(tr('Hint: {thing}',{thing:target.the}),7000)};$('items').hidden=true}
 else{document.querySelector('h1').textContent=LEARN?tr('How to play'):tr('Right here');
  /* choosing a photo is a tool for testing recognition, not part of the game */
  if(TESTING&&!LEARN){$('sources').style.gridTemplateColumns='1fr 1fr';$('sources').append(...SRC.map(([,n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;return b}))}
  const a=document.createElement('a');a.className='btn';a.style.gridColumn='1/-1';a.textContent=LEARN?tr('Skip'):tr('Back to the menu');a.href=LEARN?'./':'./#menu';if(LEARN)a.onclick=()=>save('mls-learned',true);$('sources').append(a)}
+/* ---------- I found a place: the thing that was marked becomes a painted clue ---------- */
+let standing=null,taken=null,made=null;
+if(FIND)navigator.geolocation?.watchPosition(p=>standing={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy},()=>{},{enableHighAccuracy:true,maximumAge:3000});
+/* where a photo was taken, if the phone left that in the file */
+async function gpsOf(f){try{const d=new DataView(await f.slice(0,262144).arrayBuffer());if(d.getUint16(0)!==0xffd8)return null;let o=2;while(o<d.byteLength-10&&d.getUint16(o)!==0xffe1){if(d.getUint8(o)!==0xff)return null;o+=2+d.getUint16(o+2)}
+ const b=o+10,le=d.getUint16(b)===0x4949,u2=p=>d.getUint16(p,le),u4=p=>d.getUint32(p,le),dir=p=>{const m={};for(let i=0,n=u2(p);i<n;i++)m[u2(p+2+i*12)]=p+10+i*12;return m};
+ const g=dir(b+u4(b+4))[0x8825];if(!g)return null;const t=dir(b+u4(g));if(!t[2]||!t[4])return null;const deg=e=>{const q=b+u4(e),r=k=>u4(q+k*8)/(u4(q+k*8+4)||1);return r(0)+r(1)/60+r(2)/3600};
+ const lat=deg(t[2])*(d.getUint8(t[1])===83?-1:1),lon=deg(t[4])*(d.getUint8(t[3])===87?-1:1);return Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat||lon)?{lat,lon,acc:20}:null}catch{return null}}
+function useThis(){const i=items.at(-1);if(!i)return;const f=Math.max(1,Math.min(2.2,1080/Math.min(S.width,S.height))),w=Math.round(S.width*f),h=Math.round(S.height*f),b=mk(w,h);view(b.getContext('2d'),w,h);paint(b,st,px-asp/2,-(py+.5),1);
+ const s=Math.min(w,h,Math.max(i.w,i.h)*h*1.5),cx=(i.x-px)*h+w/2,cy=(i.y-py)*h+h/2,l=Math.max(0,Math.min(w-s,cx-s/2)),t=Math.max(0,Math.min(h-s,cy-s/2)),k=mk(500,500),g=k.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(glc,l,t,s,s,0,0,500,500);dirty=true;
+ made={clue:k.toDataURL('image/jpeg',.74),focus:[(cx-l)/s,(cy-t)/s,Math.max(.22,Math.min(1,Math.max(i.w,i.h)*h*.42/s))].map(v=>+v.toFixed(3)),...(mode==='camera'?standing:taken)};preview();$('place').showModal()}
+const preview=()=>made&&drawClue($('clueView'),{...made,part:$('part').checked},false);
+$('part').onchange=preview;$('noPlace').onclick=()=>$('place').close();
+$('place').querySelector('form').onsubmit=e=>{e.preventDefault();const ease=new FormData(e.target).get('ease'),name=$('pName').value.trim(),hint=$('pSay').value.trim();
+ if(!save('mls-draft',{...made,...EASE[ease],part:$('part').checked,...(name?{name:{any:name}}:{}),...(hint?{say:hint}:{})}))return say(tr('There is no room left on this phone. Delete a place first'),8000);location.href='./#place'};
 async function findInPhoto(){const g=session,f=photo;say(tr('Choosing what stays real in your photo'),60000);
  try{const r=await look(f.k);if(g!==session)return;items=r.map(a=>{const k=mk(Math.max(2,a.w*f.k.width|0),Math.max(2,a.h*f.k.height|0)),c=k.getContext('2d');c.drawImage(a.m,0,0,k.width,k.height);c.globalCompositeOperation='source-in';c.drawImage(f.k,-(a.x-a.w/2)*f.k.width,-(a.y-a.h/2)*f.k.height);const w=a.w*f.w,h=a.h*f.h;return{x:a.x*f.w,y:a.y*f.h,w,h,r:Math.hypot(w,h)/2,m:a.m,k,n:a.n,show:1,t:0}});
   goal=items.length;list();dirty=true;say(goal===1?tr('One thing stayed real. Drag around and tap'):goal?tr('{n} things stayed real. Drag around and tap',{n:goal}):tr('Nothing suitable here. Try a photo with a bench, a bin, a sign or a bicycle'),7000)
  }catch(e){if(g===session)say(tr('Recognition didn\'t load. Try again'),7000)}}
 function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;video=null}
-function go(m){session++;nextLook=0;if(m!=='camera')stop();mode=m;const b=bounds();if(b){px=b[0]/2;py=b[1]/2}else{px=py=0;ref=null}clampPan();press('sources',SRC.findIndex(s=>s[0]===m));deal()}
+function go(m){session++;nextLook=0;if($('use'))$('use').hidden=true;if(m!=='camera')stop();mode=m;const b=bounds();if(b){px=b[0]/2;py=b[1]/2}else{px=py=0;ref=null}clampPan();press('sources',SRC.findIndex(s=>s[0]===m));deal()}
 async function cam(){
  if(mode==='camera')return;
  say(tr('Opening the camera'),9000);
  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  stop();stream=s;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();video=v;s.getVideoTracks()[0].onended=()=>{if(stream===s)go('demo')};go('camera');say(tr('Camera is on. Loading recognition, one moment'),60000);const g=session;loadNet().then(()=>{if(g===session)say(target&&hushed()?tr('Something here stayed real. Look around slowly and tap it'):target?target.tap?tr('Point at {thing} and tap it in the picture',{thing:target.the}):tr('Point at {thing}. When it stays real inside the painting, tap it',{thing:target.the}):tr('Turn slowly. Tap whatever stays real'),6000)},()=>{if(g===session)say(tr('Recognition didn\'t load. Turn the camera off and try again'),9000)})
+  stop();stream=s;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();video=v;s.getVideoTracks()[0].onended=()=>{if(stream===s)go('demo')};go('camera');say(tr('Camera is on. Loading recognition, one moment'),60000);const g=session;loadNet().then(()=>{if(g===session)say(FIND?tr('Point at something worth finding, all of it in the picture, and tap it'):own?tr('Look around for what the painting shows, and tap it'):target&&hushed()?tr('Something here stayed real. Look around slowly and tap it'):target?target.tap?tr('Point at {thing} and tap it in the picture',{thing:target.the}):tr('Point at {thing}. When it stays real inside the painting, tap it',{thing:target.the}):tr('Turn slowly. Tap whatever stays real'),6000)},()=>{if(g===session)say(tr('Recognition didn\'t load. Turn the camera off and try again'),9000)})
  }catch(e){say(tr('No camera access. Allow the camera in your browser\'s site settings and reload'),12000)}
 }
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.src=u;
  try{await im.decode();const k0=Math.min(1,1800/Math.max(im.width,im.height)),k=mk(im.width*k0|0,im.height*k0|0);k.getContext('2d').drawImage(im,0,0,k.width,k.height);
-  const a=k.width/k.height,h=Math.max(1.3,asp*1.3/a);photo={k,w:h*a,h};go('photo');findInPhoto()}catch{say(tr('Couldn\'t open that picture. Try a JPG or PNG'))}URL.revokeObjectURL(u)};
+  const a=k.width/k.height,h=Math.max(1.3,asp*1.3/a);photo={k,w:h*a,h};go('photo');if(FIND){taken=await gpsOf(f);say(tr('Tap the thing that is worth finding'),8000);loadNet().catch(()=>say(tr('Recognition didn\'t load. Try again'),7000))}else findInPhoto()}catch{say(tr('Couldn\'t open that picture. Try a JPG or PNG'))}URL.revokeObjectURL(u)};
 
 /* ---------- start ---------- */
 if(!gl)say(tr('This browser doesn\'t support the graphics the game needs. Try another one'),1e6);

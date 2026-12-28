@@ -58,3 +58,10 @@ async function makeCollage(items,facts,date){
  g.fillStyle=INK;g.direction='ltr';g.textAlign='left';g.font='700 66px Fredoka,Arial,sans-serif';g.fillText('Paint by',M+158,1194);g.fillText('Walking',M+158,1262);
  g.textAlign='right';g.direction=DIR;g.font='600 40px Fredoka,Arial,sans-serif';facts.forEach((f,i)=>g.fillText(f,1080-M,1186+i*50));g.font='600 32px Assistant,Arial,sans-serif';g.fillText(date,1080-M,1186+facts.length*50);
  return c}
+
+/* ---------- places people discovered: the painting is the clue ---------- */
+const CLUE=/^data:image\/jpeg;base64,[\w+/=]+$/;
+/* draws the clue into a canvas: the whole painting, or only a detail of the thing when the place asks for a riddle */
+async function drawClue(c,p,whole){const i=await picture(p.clue);if(!i)return;const g=c.getContext('2d'),[x,y,s]=!whole&&p.part&&p.focus||[.5,.5,1],n=i.width*s,l=Math.max(0,Math.min(i.width-n,i.width*x-n/2)),t=Math.max(0,Math.min(i.height-n,i.height*y-n/2));g.imageSmoothingQuality='high';g.drawImage(i,l,t,n,n,0,0,c.width,c.height)}
+/* how hard it is to notice: the size of the search area, and how close one has to stand */
+const EASE={miss:{hr:45,near:35},usual:{hr:90,near:60},far:{hr:150,near:170}};

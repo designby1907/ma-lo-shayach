@@ -4,7 +4,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const ses={get:k=>{try{return JSON.parse(sessionStorage.getItem(k))}catch{return null}},set:(k,v)=>{try{sessionStorage.setItem(k,JSON.stringify(v))}catch{}}};
 translatePage();
 /* street signs and traffic lights are left out on purpose: nobody should play at the edge of a road */
-const KINDS={bench:'Bench',drinking_water:'Drinking fountain',waste_basket:'Bin',fountain:'Fountain',artwork:'Artwork',memorial:'Memorial',bicycle_parking:'Bike rack',museum:'Museum',historic:'Historic place',sight:'Sight',tree:'Tree',building:'Special building'};
+const KINDS={bench:'Bench',drinking_water:'Drinking fountain',waste_basket:'Bin',fountain:'Fountain',artwork:'Artwork',memorial:'Memorial',bicycle_parking:'Bike rack',museum:'Museum',historic:'Historic place',sight:'Sight',tree:'Tree',building:'Special building',place:'A place'};
 const ICON={'bench': 'M4 12h24M4 17h24M7 8v18M25 8v18M4 8h24', 'drinking_water': 'M10 28V14h10v14M7 28h18M13 14V9h8c3 0 4 2 4 5M25 18v2', 'waste_basket': 'M8 11l2 17h12l2-17M6 11h20M12 7h8M13 15v9M19 15v9', 'fountain': 'M5 22h22l-3 6H8zM16 22V9M16 9c-6-4-9 2-8 7M16 9c6-4 9 2 8 7', 'artwork': 'M10 28h12v-5H10zM16 23v-7M12 16h8l-2-5h-4zM16 4a3.5 3.5 0 1 0 .1 0z', 'memorial': 'M7 28h18M10 28V24h12v4M13 24l1-17 2-3 2 3 1 17', 'bicycle_parking': 'M9 17a5 5 0 1 0 .1 0zM23 17a5 5 0 1 0 .1 0zM9 22l4-10h7l3 10M13 12l5 10 3-8M11 10h4', 'museum': 'M4 12L16 5l12 7zM8 15v9M14 15v9M19 15v9M25 15v9M4 28h24', 'historic': 'M6 28V8h4v4h4V8h4v4h4V8h4v20zM13 28v-6a3 3 0 0 1 6 0v6', 'sight': 'M16 4l3.600 7.600 8.400 1-6.200 5.700 1.700 8.200L16 22.400 8.500 26.500l1.700-8.200L4 12.600l8.400-1z'};
 ICON.tree='M16 28V17M16 4a7.5 7.5 0 0 0-6 12.500c1.500 1.800 10.500 1.800 12 0A7.500 7.500 0 0 0 16 4zM10 28h12';ICON.building='M6 28V11l10-7 10 7v17zM13 28v-7h6v7M11 15h2M19 15h2';ICON.secret='M11 12a5 5 0 1 1 7.500 4.400c-1.800 1-2.500 1.800-2.500 3.900M16 26v.1';
 const icon=k=>`<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICON[k]||ICON.sight}"/></svg>`;
@@ -26,6 +26,9 @@ if(TEST){Object.assign(MODES.sport,{min:15,max:260,ideal:60,apart:45,r:35});Obje
 let mode=load('mls-mode',null),M=MODES[mode]||MODES.sport,sim=!!ses.get('mls-sim'),started=false;
 let picking=false,goal=null,me=null,acc=0,follow=true,sel=null,busy=false,tried='',round=load(M.key,{targets:[]});
 const found=load('mls-found',[]),mine=load('mls-mine',[]);
+/* places people discovered. The painting stays out of rounds: it is looked up here when it is needed */
+const own=t=>t&&mine.find(p=>p.id===t.id&&p.clue),mineLite=()=>mine.map(({clue,say,focus,part,...p})=>p);
+let placing=location.hash==='#place'?load('mls-draft',null):null;
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const dist=(a,b)=>L.latLng(a.lat,a.lon).distanceTo([b.lat,b.lon]);
 const metres=m=>m<1000?tr('{n} m',{n:Math.round(m/10)*10}):tr('{n} km',{n:(m/1000).toFixed(1)});
@@ -34,7 +37,10 @@ const label=t=>t.name?(t.name[LANG]||t.name.any||tr(KINDS[t.kind])):tr(KINDS[t.k
 const secret=t=>!!t.z&&!t.hint&&!isFound(t),spot=t=>t.z&&!isFound(t)?t.z:t;
 const AREAS=['The red area','The teal area','The purple area','The pink area','The green area'],title=t=>secret(t)?tr(AREAS[t.c%5]):label(t),sign=t=>secret(t)?'secret':t.kind;
 /* how much fun each thing is to find; bins only when there is nothing else */
-const FUN={artwork:3,fountain:2.7,building:2.5,historic:2.5,sight:2.5,museum:2.3,tree:1.5,memorial:1.8,drinking_water:1.2,bench:1,bicycle_parking:0,waste_basket:-9};
+/* since the thing is where the walk leads, it has to be worth it: benches, taps and plain trees only when there is little else */
+const FUN={place:4.6,artwork:3,fountain:2.7,building:2.5,historic:2.5,sight:2.5,museum:2.3,tree:.3,drinking_water:.2,bench:0,bicycle_parking:-1,waste_basket:-9};
+/* places of remembrance are for the tourist route, not for a hunt */
+const huntable=p=>p.kind!=='memorial';
 const hash=s=>[...String(s)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7),paint=f=>PAINT[theme()][(f.c??hash(f.id))%5];
 let mt;function say(t,ms=5000){const m=$('msg');m.textContent=t;m.classList.remove('off');clearTimeout(mt);mt=setTimeout(()=>m.classList.add('off'),ms)}
 
@@ -60,6 +66,7 @@ map.on('zoom zoomend viewreset moveend',reveal);map.on('dragstart',()=>{follow=f
 const pins=L.layerGroup().addTo(map),dot=L.marker([0,0],{icon:L.divIcon({className:'',html:'<div class="me"></div>',iconSize:[34,46]}),interactive:false,zIndexOffset:900});
 const isFound=t=>found.some(f=>f.id===t.id&&f.t>=(round.t||0));
 function pinsNow(){pins.clearLayers();
+ if(placing){if(placing.lat!==undefined){const e=el('div',{className:'pin on',innerHTML:icon('sight')});e.style.setProperty('--c',PAINT[theme()][0]);L.marker([placing.lat,placing.lon],{icon:L.divIcon({className:'',html:e,iconSize:[42,42]}),interactive:false}).addTo(pins)}return}
  for(const f of found){const c=paint(f);L.polygon(region(f,Math.max(f.r||130,M.paint)),{color:INK(),weight:2.5,fillColor:c,fillOpacity:.04,interactive:false}).addTo(pins);
   const e=el('div',{className:'pic'});e.style.setProperty('--c',c);const ok=/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.pic||'');if(ok)e.style.backgroundImage=`url(${f.pic})`;
   const b=el('div',{dir:DIR});if(ok)b.append(el('img',{src:f.pic,alt:''}));b.append(label(f)+', '+new Date(f.t).toLocaleDateString(LANG==='en'?'en-GB':LANG));
@@ -72,7 +79,7 @@ function destNow(){const d=picking?goal:round.dest;if(mode!=='way'||!d)return;
  const line=[...(me?[me]:[]),...round.targets.filter(t=>!isFound(t)).map(spot),d];if(!picking)L.polyline(line.map(p=>[p.lat,p.lon]),{color:INK(),weight:3,dashArray:'1 9',lineCap:'round',interactive:false}).addTo(pins);
  L.marker([d.lat,d.lon],{icon:L.divIcon({className:'',html:`<div class="pin goal">${FLAG}</div>`,iconSize:[42,42]}),alt:tr('Destination'),zIndexOffset:400}).addTo(pins)}
 function pickDest(){picking=true;goal=null;follow=false;if(me)map.setView([me.lat,me.lon],15);pinsNow();panel();say(tr('Where are you going? Tap the place on the map'),9000)}
-map.on('click',e=>{const p={lat:e.latlng.lat,lon:e.latlng.lng};if(picking&&me){goal=p;pinsNow();panel();const d=dist(me,p);if(d<M.shortest)say(tr('That is very close. Choose a place a little further'));else if(d>M.longest)say(tr('That is too far for a walk. Choose something closer'))}else if(sim&&started)at(p.lat,p.lon,5,Date.now())});
+map.on('click',e=>{const p={lat:e.latlng.lat,lon:e.latlng.lng};if(placing){Object.assign(placing,p);pinsNow();panel()}else if(picking&&me){goal=p;pinsNow();panel();const d=dist(me,p);if(d<M.shortest)say(tr('That is very close. Choose a place a little further'));else if(d>M.longest)say(tr('That is too far for a walk. Choose something closer'))}else if(sim&&started)at(p.lat,p.lon,5,Date.now())});
 function pick(id){sel=id;pinsNow();panel();$('targets').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 
 /* ---------- panel ---------- */
@@ -80,6 +87,7 @@ const TICK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function panel(){
  $('fresh').textContent=mode==='way'?tr('New place'):mode==='sport'&&round.targets.some(t=>!isFound(t))?tr('Another area'):tr('New round');
  if(picking){for(const k of['targets','nav','read','hint','fresh'])$(k).hidden=true;const d=me&&goal?dist(me,goal):0,ok=d>=M.shortest&&d<=M.longest;$('cam').disabled=!ok||busy;$('cam').textContent=busy?tr('Looking for things on the way'):!me?tr('Finding your location'):ok?tr('Walk there, {d}',{d:metres(d)}):tr('Tap your destination on the map');return}
+ const at0=placing&&placing.lat!==undefined;if(placing){for(const k of['targets','nav','read','hint','clue'])$(k).hidden=true;$('fresh').textContent=tr('Cancel');$('cam').disabled=!at0;$('cam').textContent=at0?tr('Save it here'):tr('Tap where it stands on the map');return}
  $('fresh').hidden=false;
  const R=round.targets,box=$('targets'),x=box.scrollLeft;box.hidden=!R.length;box.classList.toggle('many',R.length>3);
  box.replaceChildren(...R.map((t,i)=>{const ok=isFound(t),p=el('span',{className:'pot'+(ok?' in':'')});p.innerHTML=ok?TICK:icon(sign(t));
@@ -87,7 +95,7 @@ function panel(){
  /* areas still to come in this round */
  if(mode==='sport'&&R.length)for(let i=R.length;i<round.n;i++){const e=el('div',{className:'later',textContent:tr('Later')});box.append(e)}box.scrollLeft=x;
  const t=R.find(t=>t.id===sel),c=$('cam'),left=R.filter(t=>!isFound(t));
- $('nav').hidden=!t||isFound(t);$('read').hidden=!t?.wiki||secret(t);$('hint').hidden=!t||!secret(t);
+ $('nav').hidden=!t||isFound(t);$('read').hidden=!t?.wiki||secret(t);$('hint').hidden=!t||isFound(t)||!t.z||!nextHint(t);showClue(t);
  if(t)$('nav').href=`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${spot(t).lat.toFixed(5)},${spot(t).lon.toFixed(5)}`;
  if(mode==='way'&&round.dest){const at5=p=>p.lat.toFixed(5)+','+p.lon.toFixed(5);$('nav').hidden=false;$('nav').href=`https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${at5(round.dest)}`+(left.length?'&waypoints='+encodeURIComponent(left.map(t=>at5(spot(t))).join('|')):'')}
  if(t?.wiki){const[l,...n]=t.wiki.split(':');$('read').href=`https://${l}.wikipedia.org/wiki/${encodeURIComponent(n.join(':').replace(/ /g,'_'))}`}
@@ -98,8 +106,15 @@ function panel(){
  c.dataset.act='';if(me&&!busy&&!on&&(complete()||round.arrived&&painted().length)){c.dataset.act='collage';txt=tr('See your collage');on=true}
  c.textContent=txt;c.disabled=!on}
 function choosePlace(t){pick(t.id);follow=false;$('here').hidden=!me;me?frame([[me.lat,me.lon],[spot(t).lat,spot(t).lon]],{paddingTopLeft:[48,100],maxZoom:18}):map.setView([spot(t).lat,spot(t).lon],17)}
-$('hint').onclick=()=>{const t=round.targets.find(t=>t.id===sel);if(!t)return;t.hint=1;save(M.key,round);pinsNow();panel();say(tr('Hint: {thing}',{thing:label(t)}),7000)};
-$('cam').onclick=()=>{if(picking)return newRound(true);if($('cam').dataset.act==='collage')return showCollage();ses.set('mls-at',{...me,acc});if(sim)ses.set('mls-sim-at',me);location.href='camera.html#'+encodeURIComponent(sel)};
+/* hints come one at a time and never give more than was asked for: a smaller area, then more about the thing, and only then the exact spot */
+const nextHint=t=>{const o=own(t);return!t.nearer?'nearer':o?o.part&&!t.whole?'whole':o.say&&!t.said?'said':!t.exact?'exact':null:!t.hint?'hint':!t.exact?'exact':null};
+$('hint').onclick=()=>{const t=round.targets.find(t=>t.id===sel),k=t&&nextHint(t);if(!k)return;t[k]=1;
+ if(k==='nearer'){t.r=Math.max(20,t.r*.5);Object.assign(t,hide(t,t.r))}if(k==='exact'){t.z={lat:t.lat,lon:t.lon};t.r=Math.max(20,Math.min(own(t)?.near||25,40))}if(me&&t.best)t.best=dist(me,t.z);
+ save(M.key,round);pinsNow();panel();say({nearer:tr('The area is smaller now'),whole:tr('Now you can see the whole painting'),said:own(t)?.say,hint:tr('Hint: {thing}',{thing:label(t)}),exact:tr('This is the exact spot')}[k],7000)};
+let clueKey='';
+function showClue(t){const o=t&&!isFound(t)&&own(t);$('clue').hidden=!o;$('targets').classList.toggle('slim',!!o);if(!o)return;$('clueSay').textContent=t.said?o.say:tr('It hides somewhere in the outlined area');const k=o.id+(t.whole||'');if(k===clueKey)return;clueKey=k;drawClue($('clue').firstChild,o,t.whole)}
+$('clue').onclick=()=>{const t=round.targets.find(t=>t.id===sel),o=own(t);if(!o)return;drawClue($('look').firstChild,o,t.whole);$('look').children[1].textContent=t.said?o.say:'';$('look').showModal()};$('look').lastElementChild.onclick=()=>$('look').close();
+$('cam').onclick=()=>{if(placing)return savePlace();if(picking)return newRound(true);if($('cam').dataset.act==='collage')return showCollage();ses.set('mls-at',{...me,acc});if(sim)ses.set('mls-sim-at',me);location.href='camera.html#'+encodeURIComponent(sel)};
 $('here').onclick=()=>{follow=true;$('here').hidden=true;map.setView([me.lat,me.lon],17)};
 
 /* ---------- cheers and the collage ---------- */
@@ -122,7 +137,7 @@ let last=null;const w0=load('mls-walk',{});let walk=w0.day===day()?w0.m:0;
 const showWalk=()=>$('walk').replaceChildren(sim?tr('Trial'):walk<1000?tr('{n} m',{n:Math.round(walk)}):tr('{n} km',{n:(walk/1000).toFixed(1)}),...(sim?[]:[el('small',{textContent:TEST?tr('test distances'):tr('walked today')})]));
 function step(p,t){ /* count real walking only: good fixes, real movement, walking speed */
  if(sim||acc>25)return;if(!last){last={...p,t};return}const d=dist(last,p),s=(t-last.t)/1000;if(d<Math.max(10,acc*.7))return;if(d/s<3){const was=walk;walk+=d;save('mls-walk',{day:day(),m:walk});showWalk();if(round.targets.length){round.m=(round.m||0)+d;save(M.key,round)}const mark=MARKS.findLast(k=>was<k[0]&&walk>=k[0]);if(mark)cheer(tr('{n} km',{n:mark[0]/1000}),tr(mark[1]))}last={...p,t}}
-function at(lat,lon,a,t){const first=!me;me={lat,lon};acc=a;step(me,t);follows(me,a);dot.setLatLng([lat,lon]);if(first){dot.addTo(map);map.setView([lat,lon],mode==='tour'?15:16)}else if(follow)map.panTo([lat,lon],{animate:false});
+function at(lat,lon,a,t){const first=!me;me={lat,lon};acc=a;step(me,t);follows(me,a);dot.setLatLng([lat,lon]);if(placing){if(first){dot.addTo(map);if(placing.lat===undefined)map.setView([lat,lon],17)}return}if(first){dot.addTo(map);map.setView([lat,lon],mode==='tour'?15:16)}else if(follow)map.panTo([lat,lon],{animate:false});
  if(mode==='way'){if(first&&(!round.dest||round.day!==day()))pickDest();else if(!picking&&round.dest){if(!round.arrived&&dist(me,round.dest)<40+Math.min(acc,25)){round.arrived=1;save(M.key,round);const n=round.targets.filter(isFound).length;if(n){save('mls-rounds',load('mls-rounds',0)+1);showCollage()}else say(tr('You arrived'),9000);panel()}pinsNow()}}
  else if(mode==='sport'){if(round.v!==4||!round.targets.length&&!round.start||round.day!==day()||round.targets.length&&dist(me,spot(round.targets.at(-1)))>M.max*2.5)newRound(false);
   else if(!round.targets.length)giveStop({auto:true,text:tr('Somewhere in the outlined area, one thing stayed real. Go and look')});
@@ -177,19 +192,19 @@ function nextStop(all,{skip=[],ahead=false}={}){
  const pick1=bins=>{let best=null,bs=-1e9;for(const p of all){if(used.has(p.id)||!bins&&p.kind==='waste_basket'||!rested(p))continue;const d=dist(me,p);if(d<M.min||d>M.max||R.some(o=>dist(o,p)<M.apart*.6))continue;
    const way=h?toward(h,to(me,p)):0;if(ahead&&way<.35)continue;const home=dist(p,start);
    const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)-(R.some(o=>o.kind===p.kind)?1.6:0)-Math.abs(d-M.ideal)/M.ideal*1.3+way*(last&&!ahead?.6:1.6)-Math.max(0,-.35-way)*(last?5:9)-(last?home/M.ideal*1.7:Math.max(0,home-1.8*M.ideal)/M.ideal)+Math.random();if(s>bs){bs=s;best=p}}return best};
- const p=pick1(false)||(R.length?null:pick1(true));return p&&{id:p.id,kind:p.kind,lat:p.lat,lon:p.lon,...(p.name?{name:p.name}:{}),...(p.wiki?{wiki:p.wiki}:{}),...(p.big?{big:p.big}:{}),...hide(p)}}
+ const p=pick1(false)||(R.length?null:pick1(true));return p&&{id:p.id,kind:p.kind,lat:p.lat,lon:p.lon,...(p.name?{name:p.name}:{}),...(p.wiki?{wiki:p.wiki}:{}),...(p.big?{big:p.big}:{}),...(p.near?{near:p.near}:{}),...hide(p)}}
 /* place: which of the round's areas is being filled; used for the next one, for another one, and when the player goes elsewhere */
 let deciding=false,quietUntil=0;
 async function giveStop({skip=[],ahead=false,text,auto=false}={}){if(deciding||!me||auto&&Date.now()<quietUntil)return false;deciding=true;
- try{const all=[...await around(),...mine],open=round.targets.filter(isFound),was=round.targets.find(t=>!isFound(t));const keep=round.targets;round.targets=open;const t=nextStop(all,{skip:[...(round.no||[]),...skip],ahead});
+ try{const all=[...await around(),...mineLite()].filter(huntable),open=round.targets.filter(isFound),was=round.targets.find(t=>!isFound(t));const keep=round.targets;round.targets=open;const t=nextStop(all,{skip:[...(round.no||[]),...skip],ahead});
   if(!t){quietUntil=Date.now()+45000;round.targets=keep;if(!was&&open.length){round.n=open.length;save(M.key,round);showCollage()}return false}
-  round.targets=[...open,{...t,c:open.length,best:dist(me,t.z)}];save(M.key,round);pick(t.id);frame([[me.lat,me.lon],[t.z.lat,t.z.lon]],{maxZoom:17.5});follow=false;$('here').hidden=false;if(text)say(text,7000);return true}
+  round.targets=[...open,{...t,c:open.length,best:dist(me,t.z)}];save(M.key,round);pick(t.id);frame([[me.lat,me.lon],...region(t)],{maxZoom:17.5});follow=false;$('here').hidden=false;if(text)say(text,7000);return true}
  catch(e){console.warn(e);quietUntil=Date.now()+30000;say(tr('The map server is busy. Try a new round in a minute'),9000);return false}finally{deciding=false;panel()}}
 /* an area never moves while the player is walking to it. Only when they clearly leave it behind is it exchanged for one ahead */
-function strayed(){const t=round.targets.find(t=>!isFound(t));if(!t?.z||deciding||busy||acc>35||t.id[0]==='m')return;const d=dist(me,t.z);if(d<(t.best??1e9)){t.best=d;return}
+function strayed(){const t=round.targets.find(t=>!isFound(t));if(!t?.z||deciding||busy||acc>35)return;const d=dist(me,t.z);if(d<(t.best??1e9)){t.best=d;return}
  const h=heading();if(d<=t.r+20||d-t.best<(TEST?40:100)||!h||toward(h,to(me,t.z))>-.1)return;t.best=d-(TEST?15:40);giveStop({auto:true,skip:[t.id],ahead:true,text:tr('Going another way? Here is something in your direction')})}
 /* a search area around the thing, but never centred on it */
-function hide(t){const r=M.r,a=Math.random()*6.283,q=r*(.2+Math.random()*.35);return{r,z:{lat:t.lat+Math.sin(a)*q/111320,lon:t.lon+Math.cos(a)*q/(111320*Math.cos(t.lat*Math.PI/180))}}}
+function hide(t,r=t.hr?TEST?Math.min(t.hr,45):t.hr:M.r){const a=Math.random()*6.283,q=r*(.2+Math.random()*.35);return{r,z:{lat:t.lat+Math.sin(a)*q/111320,lon:t.lon+Math.cos(a)*q/(111320*Math.cos(t.lat*Math.PI/180))}}}
 /* along the walk: one area for each stretch of it, and never a real detour */
 function chooseWay(all){
  const D=dist(me,goal),n=Math.max(1,Math.min(M.stops,Math.round(D/M.leg))),room=Math.max(M.slack,D*.14),ago=new Map(found.map(f=>[f.id,f.t])),out=[];
@@ -198,22 +213,31 @@ function chooseWay(all){
    const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)-(out.some(o=>o.kind===p.kind)?1.6:0)-p.extra/room+Math.random()*1.4;if(s>bs){bs=s;best=p}}if(best)out.push(best)}
  return out.sort((a,b)=>a.f-b.f).map(({f,extra,...t},i)=>({...t,c:i,...hide(t)}))}
 async function newRound(byHand){if(busy||!me)return;const k=mode+cell(me.lat)+','+cell(me.lon);if(!byHand&&tried===k)return;tried=k;busy=true;panel();
- if(mode==='sport'){round={v:4,n:M.stops,test:TEST,day:day(),t:Date.now(),start:{...me},targets:[]};sel=null;if(!await giveStop({text:tr('Somewhere in the outlined area, one thing stayed real. Go and look')})&&!round.targets.length){save(M.key,round);pick(null);say(tr('Nothing is mapped nearby. Next to a bench or a drinking fountain, press Add a thing'),9000)}busy=false;panel();return}
- try{const t=mode==='way'?chooseWay([...await around(),...mine]):choose(await around());const extra=mode==='way'?{dest:goal}:{};picking=false;round={...extra,test:TEST,v:3,day:day(),t:Date.now(),targets:t};
-  if(!t.length)say(mode==='way'?tr('Nothing is mapped along this way. Have a good walk, or choose another destination'):mode==='tour'?tr('No sights are mapped around here. Try the sporty walk'):tr('Nothing is mapped nearby. Next to a bench or a drinking fountain, press Add a thing'),9000);
+ if(mode==='sport'){round={v:4,n:M.stops,test:TEST,day:day(),t:Date.now(),start:{...me},targets:[]};sel=null;if(!await giveStop({text:tr('Somewhere in the outlined area, one thing stayed real. Go and look')})&&!round.targets.length){save(M.key,round);pick(null);say(tr('Nothing is mapped nearby. Add a place of your own from the menu'),9000)}busy=false;panel();return}
+ try{const t=mode==='way'?chooseWay([...await around(),...mineLite()].filter(huntable)):choose(await around());const extra=mode==='way'?{dest:goal}:{};picking=false;round={...extra,test:TEST,v:3,day:day(),t:Date.now(),targets:t};
+  if(!t.length)say(mode==='way'?tr('Nothing is mapped along this way. Have a good walk, or choose another destination'):mode==='tour'?tr('No sights are mapped around here. Try the sporty walk'):tr('Nothing is mapped nearby. Add a place of your own from the menu'),9000);
   else say(mode!=='tour'?tr('Somewhere in each outlined area, one thing stayed real. Go and look'):t.length===1?tr('One thing is waiting nearby'):tr('{n} things are waiting nearby. Start with the closest',{n:t.length}));
   save(M.key,round);sel=null;pick(t[0]?.id??null);if(t.length||round.dest)busy=false,panel(),frame([[me.lat,me.lon],...(round.dest?[[round.dest.lat,round.dest.lon]]:[]),...t.map(p=>[spot(p).lat,spot(p).lon])],{maxZoom:17}),follow=false,$('here').hidden=false
  }catch(e){console.warn(e);if(byHand||!round.targets.length)say(tr('The map server is busy. Try a new round in a minute'),9000)}
  finally{busy=false;panel()}}
-$('fresh').onclick=()=>{if(!me)return say(tr('Waiting for your location'));if(mode==='way')return pickDest();const t=mode==='sport'&&round.targets.find(t=>!isFound(t));
+$('fresh').onclick=()=>{if(placing)return leavePlacing();if(!me)return say(tr('Waiting for your location'));if(mode==='way')return pickDest();const t=mode==='sport'&&round.targets.find(t=>!isFound(t));
  if(t){round.no=[...(round.no||[]),t.id];giveStop({text:tr('Another area. One thing in it stayed real')}).then(ok=>{if(!ok&&round.targets.some(q=>q.id===t.id))say(tr('There is nothing else nearby'))})}else newRound(true)};
-$('add').onclick=()=>{$('menu').hidden=true;if(!me)return say(tr('Waiting for your location'));if(acc>40)return say(tr("Your location isn't precise enough yet. Wait a moment in the open"));$('adder').showModal()};
-$('kinds').append(...ADDABLE.map(k=>el('button',{textContent:tr(KINDS[k]),onclick:()=>addThing(k)})),el('button',{textContent:tr('Cancel'),onclick:()=>$('adder').close()}));
-function addThing(k){$('adder').close();const p={id:'m'+Date.now(),kind:k,...me};mine.push(p);save('mls-mine',mine);
- if(round.v!==4)round={v:4,n:M.stops,test:TEST,t:Date.now(),start:{...me},targets:[]};round.day=day();const did=round.targets.filter(isFound);round.targets=[...did,{...p,c:did.length}];round.n=Math.max(round.n,round.targets.length);save(M.key,round);pick(p.id);say(tr('Added to your map. You can open the camera'))}
+/* ---------- places people discover ---------- */
+const store=()=>{try{localStorage.setItem('mls-mine',JSON.stringify(mine));return true}catch{return false}};
+function leavePlacing(){try{localStorage.removeItem('mls-draft')}catch{}ses.set('mls-menu',1);history.replaceState(null,'',location.pathname+location.search);location.reload()}
+function savePlace(){const{acc:_,...d}=placing;mine.push({id:'m'+Date.now(),kind:'place',...d});try{localStorage.removeItem('mls-draft')}catch{}
+ if(!store()){mine.pop();save('mls-draft',placing);return say(tr('There is no room left on this phone. Delete a place first'),8000)}ses.set('mls-placed',1);leavePlacing()}
+function showMine(){const L1=mine.filter(p=>p.clue);$('mineNote').textContent=L1.length?tr('They join your walks. They are kept only in this browser, so save them to a file too'):tr('Nothing here yet');$('mineOut').disabled=!L1.length;
+ $('mineList').replaceChildren(...L1.map(p=>{const c=el('canvas',{width:160,height:160}),b=el('button',{textContent:tr('Delete')});let sure=false;b.onclick=()=>{if(!sure){sure=true;b.textContent=tr('Really delete?');return}mine.splice(mine.indexOf(p),1);store();showMine()};drawClue(c,p,true);return el('div',{className:'mineRow'},c,el('b',{textContent:p.name?.any||tr('A place')}),b)}))}
+$('mineOpen').onclick=()=>{showMine();$('mineBox').showModal()};$('mineShut').onclick=()=>$('mineBox').close();
+$('mineOut').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify({paintByWalking:1,places:mine.filter(p=>p.clue)})],{type:'application/json'}));el('a',{href:u,download:'paint-by-walking-places.json'}).click();setTimeout(()=>URL.revokeObjectURL(u),9000)};
+$('mineIn').onclick=()=>$('mineFile').click();
+/* a file may come from someone else: take only what a place is made of */
+const num=(v,a,b)=>typeof v==='number'&&v>=a&&v<=b,clean=p=>p&&/^m\d{1,16}$/.test(p.id)&&num(p.lat,-90,90)&&num(p.lon,-180,180)&&CLUE.test(p.clue||'')&&p.clue.length<4e5?{id:p.id,kind:'place',lat:p.lat,lon:p.lon,clue:p.clue,part:p.part===true,hr:num(p.hr,20,300)?p.hr:90,near:num(p.near,20,300)?p.near:60,...(Array.isArray(p.focus)&&p.focus.length===3&&p.focus.every(v=>num(v,0,1))&&p.focus[2]>.05?{focus:p.focus}:{part:false}),...(typeof p.name?.any==='string'?{name:{any:p.name.any.slice(0,40)}}:{}),...(typeof p.say==='string'?{say:p.say.slice(0,120)}:{})}:null;
+$('mineFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let n=0,full=false;try{for(const q of JSON.parse(await f.text()).places){const p=clean(q);if(!p||mine.some(m=>m.id===p.id))continue;mine.push(p);if(!store()){mine.pop();full=true;break}n++}showMine();$('mineNote').textContent=full?tr('There is no room left on this phone. Delete a place first'):tr('{n} new places were added',{n})}catch{$('mineNote').textContent=tr('This file does not hold places')}};
 
 /* ---------- menu: language and way of playing, asked once and kept ---------- */
-function openMenu(){$('styleNote').hidden=true;fillStyles($('styles'),()=>$('styleNote').hidden=true,t=>{$('styleNote').textContent=t;$('styleNote').hidden=false});$('menu').hidden=false;$('testRow').hidden=!TEST;$('back').hidden=!started;$('add').hidden=!started||mode!=='sport';$('sim').checked=sim;for(const m in MODES)$(m).classList.toggle('on',m===mode);drawHero($('hero'))}
+function openMenu(){$('styleNote').hidden=true;fillStyles($('styles'),()=>$('styleNote').hidden=true,t=>{$('styleNote').textContent=t;$('styleNote').hidden=false});$('menu').hidden=false;$('testRow').hidden=!TEST;$('back').hidden=!started;$('sim').checked=sim;for(const m in MODES)$(m).classList.toggle('on',m===mode);drawHero($('hero'))}
 $('open').onclick=openMenu;$('back').onclick=()=>$('menu').hidden=true;
 $('langs').append(...Object.entries(LANGUAGES).map(([k,l])=>{const b=el('button',{textContent:l.name,lang:k,onclick:()=>{if(k===LANG)return;setLanguage(k);ses.set('mls-menu',1);location.reload()}});b.setAttribute('aria-pressed',k===LANG);return b}));
 function showTheme(){for(const k of['light','dark'])$(k).setAttribute('aria-pressed',k===theme())}showTheme();
@@ -227,6 +251,8 @@ function begin(m,s){started=true;mode=m;sim=s;M=MODES[m];round=load(M.key,{targe
  if(complete()){if(location.hash==='#collage')showCollage();else say(tr('The whole round is painted. You can start a new one'))}if(location.hash)history.replaceState(null,'',location.pathname+location.search);locate()}
 $('test').onchange=()=>{save('mls-test',false);ses.set('mls-menu',1);location.reload()};
 const again=ses.get('mls-menu')||location.hash==='#menu';ses.set('mls-menu',0);if(location.hash==='#menu')history.replaceState(null,'',location.pathname+location.search);
-if(mode&&!again)begin(mode,sim);else openMenu();
+if(placing){started=true;mode??='sport';$('walk').hidden=true;if(placing.lat!==undefined)map.setView([placing.lat,placing.lon],18);pinsNow();panel();locate();say(placing.lat!==undefined?tr('Is the pin where it stands? Tap the map to correct it'):tr('Tap the exact place where it stands'),9000)}
+else if(mode&&!again)begin(mode,sim);else openMenu();
+if(ses.get('mls-placed')){ses.set('mls-placed',0);$('mineOpen').onclick()}
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 }
