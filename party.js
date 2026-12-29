@@ -74,3 +74,13 @@ const REMEMBER=/אנדרט|זיכרון|זכרון|לזכר|נופלים|חלל�
 const FREE=/^(cc0|public domain|pd\b|cc by(-sa)? [\d.]+)/i;
 /* the file behind an OpenStreetMap picture tag, only when it is on Wikimedia Commons */
 function commonsFile(v){try{v=String(v||'').split(';')[0].trim();if(/^File:/i.test(v))return v.slice(5).replace(/_/g,' ');const u=new URL(v);if(!/^(upload|commons)\.wikimedia\.org$/.test(u.hostname))return null;const s=u.pathname.split('/').map(decodeURIComponent);if(s[1]==='wiki')return/^File:/i.test(s[2])?s.slice(2).join('/').slice(5).replace(/_/g,' '):null;return(s.includes('thumb')?s.at(-2):s.at(-1)).replace(/_/g,' ')}catch{return null}}
+/* where a photo was taken, if the phone left that in the file */
+async function gpsOf(f){try{const d=new DataView(await f.slice(0,262144).arrayBuffer());if(d.getUint16(0)!==0xffd8)return null;let o=2;while(o<d.byteLength-10&&d.getUint16(o)!==0xffe1){if(d.getUint8(o)!==0xff)return null;o+=2+d.getUint16(o+2)}
+ const b=o+10,le=d.getUint16(b)===0x4949,u2=p=>d.getUint16(p,le),u4=p=>d.getUint32(p,le),dir=p=>{const m={};for(let i=0,n=u2(p);i<n;i++)m[u2(p+2+i*12)]=p+10+i*12;return m};
+ const g=dir(b+u4(b+4))[0x8825];if(!g)return null;const t=dir(b+u4(g));if(!t[2]||!t[4])return null;const deg=e=>{const q=b+u4(e),r=k=>u4(q+k*8)/(u4(q+k*8+4)||1);return r(0)+r(1)/60+r(2)/3600};
+ const lat=deg(t[2])*(d.getUint8(t[1])===83?-1:1),lon=deg(t[4])*(d.getUint8(t[3])===87?-1:1);return Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat||lon)?{lat,lon,acc:20}:null}catch{return null}}
+/* a small fingerprint of how a photo looks: the same photo gives nearly the same one at any size */
+async function looks(src){const i=new Image(),own=typeof src!=='string',u=own?URL.createObjectURL(src):src;i.src=u;try{await i.decode();const c=document.createElement('canvas');c.width=136;c.height=128;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(i,0,0,136,128);
+ const d=g.getImageData(0,0,136,128).data,v=new Float32Array(17*16);for(let y=0;y<128;y++)for(let x=0;x<136;x++){const k=(y*136+x)*4;v[(y>>3)*17+(x>>3)]+=d[k]*.3+d[k+1]*.59+d[k+2]*.11}
+ let s='';for(let y=0;y<16;y++)for(let x=0;x<16;x+=4){let n=0;for(let b=0;b<4;b++)n=n*2+(v[y*17+x+b]>v[y*17+x+b+1]?1:0);s+=n.toString(16)}return s}finally{if(own)URL.revokeObjectURL(u)}}
+const unlike=(a,b)=>{let n=0;for(let i=0;i<64;i++){let x=parseInt(a[i],16)^parseInt(b[i],16);while(x){n+=x&1;x>>=1}}return n};

@@ -10,7 +10,7 @@ Four ways to play: **Sporty**, a hunt near home, one area at a time, chosen from
 
 משחק הליכה לדפדפן בטלפון, בעברית ובאנגלית. מפת השכונה אפורה, וכל חפץ אמיתי שמוצאים צובע חלק ממנה.
 
-**Places people discover** (`camera.html#found`): point at something worth finding, and its painting becomes the clue for whoever looks for it. The map shows only an area; hints shrink it step by step. Places are kept in the browser and can be saved to a file and loaded on another phone.
+**Places people discover** (`camera.html#found`): point at something worth finding, and its painting becomes the clue for whoever looks for it. The map shows only an area; hints shrink it step by step. Places are kept in the browser and can be saved to a file and loaded on another phone. A place in a file may come without a location; it gets one from a tap on the map or from the original photo, which is matched by how it looks and never leaves the device.
 
 **Photographs of mapped places** come from Wikimedia Commons, through Wikidata or a picture tag on the map, and are painted on the phone. They are used only when the licence is free and the sources agree on the location; the author and licence are shown with the clue.
 

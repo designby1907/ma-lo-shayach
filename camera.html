@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Paint by Walking</title>
-<script src="lang.js?v=7a9e8e65"></script>
-<script src="party.js?v=7125c5ef"></script>
+<script src="lang.js?v=26893994"></script>
+<script src="party.js?v=31bb3453"></script>
 <script src="paint.js?v=4dd4c634"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
@@ -410,14 +410,14 @@ else{document.querySelector('h1').textContent=LEARN?tr('How to play'):tr('Right 
 /* ---------- I found a place: the thing that was marked becomes a painted clue ---------- */
 let standing=null,taken=null,made=null;
 if(FIND)navigator.geolocation?.watchPosition(p=>standing={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy},()=>{},{enableHighAccuracy:true,maximumAge:3000});
-/* where a photo was taken, if the phone left that in the file */
-async function gpsOf(f){try{const d=new DataView(await f.slice(0,262144).arrayBuffer());if(d.getUint16(0)!==0xffd8)return null;let o=2;while(o<d.byteLength-10&&d.getUint16(o)!==0xffe1){if(d.getUint8(o)!==0xff)return null;o+=2+d.getUint16(o+2)}
- const b=o+10,le=d.getUint16(b)===0x4949,u2=p=>d.getUint16(p,le),u4=p=>d.getUint32(p,le),dir=p=>{const m={};for(let i=0,n=u2(p);i<n;i++)m[u2(p+2+i*12)]=p+10+i*12;return m};
- const g=dir(b+u4(b+4))[0x8825];if(!g)return null;const t=dir(b+u4(g));if(!t[2]||!t[4])return null;const deg=e=>{const q=b+u4(e),r=k=>u4(q+k*8)/(u4(q+k*8+4)||1);return r(0)+r(1)/60+r(2)/3600};
- const lat=deg(t[2])*(d.getUint8(t[1])===83?-1:1),lon=deg(t[4])*(d.getUint8(t[3])===87?-1:1);return Math.abs(lat)<=90&&Math.abs(lon)<=180&&(lat||lon)?{lat,lon,acc:20}:null}catch{return null}}
-function useThis(){const i=items.at(-1);if(!i)return;const f=Math.max(1,Math.min(2.2,1080/Math.min(S.width,S.height))),w=Math.round(S.width*f),h=Math.round(S.height*f),b=mk(w,h);view(b.getContext('2d'),w,h);paint(b,st,px-asp/2,-(py+.5),1);
- const s=Math.min(w,h,Math.max(i.w,i.h)*h*1.5),cx=(i.x-px)*h+w/2,cy=(i.y-py)*h+h/2,l=Math.max(0,Math.min(w-s,cx-s/2)),t=Math.max(0,Math.min(h-s,cy-s/2)),k=mk(500,500),g=k.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(glc,l,t,s,s,0,0,500,500);dirty=true;
- made={clue:k.toDataURL('image/jpeg',.74),focus:[(cx-l)/s,(cy-t)/s,Math.max(.22,Math.min(1,Math.max(i.w,i.h)*h*.42/s))].map(v=>+v.toFixed(3)),...(mode==='camera'?standing:taken)};preview();$('place').showModal()}
+function useThis(){const i=items.at(-1);if(!i)return;const W0=S.width,H0=S.height;
+ /* stay inside the photo when it does not fill the screen */
+ const X0=mode==='photo'?Math.max(0,-px*H0+W0/2):0,Y0=mode==='photo'?Math.max(0,-py*H0+H0/2):0,X1=W0-X0,Y1=H0-Y0,room=Math.min(X1-X0,Y1-Y0);
+ /* the thing with enough around it to be recognised, painted by itself so the brush strokes suit its size */
+ const s=Math.min(room,Math.max(room*.75,Math.max(i.w,i.h)*H0*1.4)),cx=(i.x-px)*H0+W0/2,cy=(i.y-py)*H0+H0/2,l=Math.max(X0,Math.min(X1-s,cx-s/2)),t=Math.max(Y0,Math.min(Y1-s,cy-s/2));
+ const f=Math.max(1,Math.min(900/s,2600/Math.max(W0,H0))),b=mk(Math.round(W0*f),Math.round(H0*f)),q9=mk(900,900),g9=q9.getContext('2d');view(b.getContext('2d'),b.width,b.height);g9.imageSmoothingQuality='high';g9.drawImage(b,l*f,t*f,s*f,s*f,0,0,900,900);paint(q9,st,0,0,1);
+ const k=mk(500,500),g=k.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(glc,0,0,500,500);dirty=true;
+ made={clue:k.toDataURL('image/jpeg',.74),focus:[(cx-l)/s,(cy-t)/s,Math.max(.22,Math.min(1,Math.max(i.w,i.h)*H0*.42/s))].map(v=>+Math.min(1,Math.max(0,v)).toFixed(3)),...(mode==='camera'?standing:taken)};preview();$('place').showModal()}
 const preview=()=>made&&drawClue($('clueView'),{...made,part:$('part').checked},false);
 $('part').onchange=preview;$('noPlace').onclick=()=>$('place').close();
 $('place').querySelector('form').onsubmit=e=>{e.preventDefault();const ease=new FormData(e.target).get('ease'),name=$('pName').value.trim(),hint=$('pSay').value.trim();
@@ -435,9 +435,11 @@ async function cam(){
   stop();stream=s;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();video=v;s.getVideoTracks()[0].onended=()=>{if(stream===s)go('demo')};go('camera');say(tr('Camera is on. Loading recognition, one moment'),60000);const g=session;loadNet().then(()=>{if(g===session)say(FIND?tr('Point at something worth finding, all of it in the picture, and tap it'):own?tr('Look around for what the painting shows, and tap it'):target&&hushed()?tr('Something here stayed real. Look around slowly and tap it'):target?target.tap?tr('Point at {thing} and tap it in the picture',{thing:target.the}):tr('Point at {thing}. When it stays real inside the painting, tap it',{thing:target.the}):tr('Turn slowly. Tap whatever stays real'),6000)},()=>{if(g===session)say(tr('Recognition didn\'t load. Turn the camera off and try again'),9000)})
  }catch(e){say(tr('No camera access. Allow the camera in your browser\'s site settings and reload'),12000)}
 }
+/* asking for pictures only opens Android's photo picker, which removes the location; asking for any file opens the file list, which can keep it */
+if(FIND)$('file').removeAttribute('accept');
 $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.src=u;
  try{await im.decode();const k0=Math.min(1,1800/Math.max(im.width,im.height)),k=mk(im.width*k0|0,im.height*k0|0);k.getContext('2d').drawImage(im,0,0,k.width,k.height);
-  const a=k.width/k.height,h=Math.max(1.3,asp*1.3/a);photo={k,w:h*a,h};go('photo');if(FIND){taken=await gpsOf(f);say(tr('Tap the thing that is worth finding'),8000);loadNet().catch(()=>say(tr('Recognition didn\'t load. Try again'),7000))}else findInPhoto()}catch{say(tr('Couldn\'t open that picture. Try a JPG or PNG'))}URL.revokeObjectURL(u)};
+  const a=k.width/k.height,h=FIND?Math.min(1,asp/a):Math.max(1.3,asp*1.3/a);/* a discovered thing is shown whole; for playing, the photo is larger than the screen */photo={k,w:h*a,h};go('photo');if(FIND){taken=await gpsOf(f);say(tr('Tap the thing that is worth finding'),8000);loadNet().catch(()=>say(tr('Recognition didn\'t load. Try again'),7000))}else findInPhoto()}catch{say(tr('Couldn\'t open that picture. Try a JPG or PNG'))}URL.revokeObjectURL(u)};
 
 /* ---------- start ---------- */
 if(!art)say(tr('This browser doesn\'t support the graphics the game needs. Try another one'),1e6);
