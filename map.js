@@ -34,7 +34,7 @@ let placing=location.hash==='#place'?load('mls-draft',null):null;
 const day=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 const dist=(a,b)=>L.latLng(a.lat,a.lon).distanceTo([b.lat,b.lon]);
 const metres=m=>m<1000?tr('{n} m',{n:Math.round(m/10)*10}):tr('{n} km',{n:(m/1000).toFixed(1)});
-const label=t=>t.name?(t.name[LANG]||t.name.any||tr(KINDS[t.kind])):tr(KINDS[t.kind]||'Sight');
+const label=t=>t.name?(t.name[LANG]||t.name.any||tr(KINDS[t.kind])):ART[t.type]?tr(ART[t.type][0]):tr(KINDS[t.kind]||'Sight');
 /* Sporty is a hunt: the map shows only an area (centre z, radius r). What hides in it is told only as a hint */
 const secret=t=>!!t.z&&!t.hint&&!isFound(t),spot=t=>t.z&&!isFound(t)?t.z:t;
 const AREAS=['The red area','The teal area','The purple area','The pink area','The green area'],title=t=>secret(t)?tr(AREAS[t.c%5]):label(t),sign=t=>secret(t)?'secret':t.kind;
@@ -71,7 +71,7 @@ function pinsNow(){pins.clearLayers();
  if(placing){if(placing.lat!==undefined){const e=el('div',{className:'pin on',innerHTML:icon('sight')});e.style.setProperty('--c',PAINT[theme()][0]);L.marker([placing.lat,placing.lon],{icon:L.divIcon({className:'',html:e,iconSize:[42,42]}),interactive:false}).addTo(pins)}return}
  for(const f of found){const c=paint(f);L.polygon(region(f,Math.max(f.r||130,M.paint)),{color:INK(),weight:2.5,fillColor:c,fillOpacity:.04,interactive:false}).addTo(pins);
   const e=el('div',{className:'pic'});e.style.setProperty('--c',c);const ok=/^data:image\/jpeg;base64,[\w+/=]+$/.test(f.pic||'');if(ok)e.style.backgroundImage=`url(${f.pic})`;
-  const b=el('div',{dir:DIR});if(ok)b.append(el('img',{src:f.pic,alt:''}));b.append(label(f)+', '+new Date(f.t).toLocaleDateString(LANG==='en'?'en-GB':LANG));
+  const b=el('div',{dir:DIR});if(ok)b.append(el('img',{src:f.pic,alt:''}));b.append(label(f)+', '+new Date(f.t).toLocaleDateString(LANG==='en'?'en-GB':LANG));const src=/^([nwr])(\d+)$/.exec(f.id);if(src)b.append(el('a',{className:'src',textContent:tr('Where is this from?'),href:`https://www.openstreetmap.org/${{n:'node',w:'way',r:'relation'}[src[1]]}/${src[2]}`,target:'_blank',rel:'noopener'}));
   L.marker([f.lat,f.lon],{icon:L.divIcon({className:'',html:e,iconSize:[54,54]}),alt:label(f)}).bindPopup(b,{minWidth:220}).addTo(pins)}
  round.targets.forEach((t,i)=>{if(isFound(t))return;const c=paint(t),on=t.id===sel;L.polygon(region(t),{color:c,weight:on?3.5:2.5,dashArray:'2 8',lineCap:'round',fillColor:theme()==='dark'?'#231a26':'#fff',fillOpacity:on?.55:.35,interactive:false}).addTo(pins);
   const e=el('div',{className:'pin'+(on?' on':''),innerHTML:icon(sign(t))});e.style.setProperty('--c',c);const q=spot(t);L.marker([q.lat,q.lon],{icon:L.divIcon({className:'',html:e,iconSize:[42,42]}),alt:title(t),zIndexOffset:on?500:200}).on('click',()=>pick(t.id)).addTo(pins)});
@@ -155,22 +155,26 @@ function simulate(){const p=ses.get('mls-sim-at')||{lat:32.0637,lon:34.7735};at(
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 /* ask for a wide square snapped to a half-kilometre grid, so the exact spot is not sent */
 const cell=v=>Math.round(v/.005)*.005;
+const YOUNG=b=>`(nwr[amenity~"^(school|kindergarten|childcare)$"](${b});nwr[leisure=playground](${b}););out bb 700;`;
 function query(b){return mode==='tour'
- ?`[out:json][timeout:25];(nwr[tourism~"^(attraction|artwork|museum|gallery)$"][name](${b});nwr[historic][name][historic!~"^(district|road|railway|yes|battlefield)$"](${b});nwr[amenity=fountain](${b}););out center 900;`
+ ?`[out:json][timeout:25];(nwr[tourism~"^(attraction|artwork|museum|gallery)$"][name](${b});nwr[historic][name][historic!~"^(district|road|railway|yes|battlefield)$"](${b});nwr[amenity=fountain](${b}););out center 900;${YOUNG(b)}`
  /* no schools, playgrounds, homes or places of worship: nobody there should find a camera pointed at them */
- :`[out:json][timeout:25];(nwr[tourism~"^(artwork|attraction|museum|gallery)$"](${b});nwr[historic][name][historic!~"^(district|road|railway|yes|battlefield)$"](${b});nwr[amenity~"^(fountain|library|theatre|arts_centre|townhall|clock)$"](${b});nwr[man_made~"^(water_tower|lighthouse|windmill|obelisk)$"](${b});node[natural=tree][name](${b});node[natural=tree][denotation~"landmark|monument"](${b}););out center 500;node[natural=tree](${b});out 300;(nwr[amenity~"^(bench|drinking_water|waste_basket|bicycle_parking)$"][access!~"^(private|no)$"](${b}););out center 900;`}
-function read(e){const g=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(typeof lat!=='number'||typeof lon!=='number'||/^(private|no)$/.test(g.access||''))return null;
+ :`[out:json][timeout:25];(nwr[tourism~"^(artwork|attraction|museum|gallery)$"](${b});nwr[historic][name][historic!~"^(district|road|railway|yes|battlefield)$"](${b});nwr[amenity~"^(fountain|library|theatre|arts_centre|townhall|clock)$"](${b});nwr[man_made~"^(water_tower|lighthouse|windmill|obelisk)$"](${b});node[natural=tree][name](${b});node[natural=tree][denotation~"landmark|monument"](${b}););out center 500;node[natural=tree](${b});out 300;(nwr[amenity~"^(bench|drinking_water|waste_basket|bicycle_parking)$"][access!~"^(private|no)$"](${b}););out center 900;${YOUNG(b)}`}
+/* schools, kindergartens and playgrounds: nothing beside them is ever a destination */
+const young=e=>/^(school|kindergarten|childcare)$/.test(e.tags?.amenity||'')?25:e.tags?.leisure==='playground'?12:0;
+function beside(p,e){const b=e.bounds||{minlat:e.lat,maxlat:e.lat,minlon:e.lon,maxlon:e.lon},y=Math.max(b.minlat-p.lat,0,p.lat-b.maxlat)*111320,x=Math.max(b.minlon-p.lon,0,p.lon-b.maxlon)*111320*Math.cos(p.lat*Math.PI/180);return Math.hypot(x,y)<=young(e)}
+function read(e){if(young(e)||e.tags?.traffic_sign||e.tags?.highway)return null;const g=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(typeof lat!=='number'||typeof lon!=='number'||/^(private|no)$/.test(g.access||''))return null;
  const kind=/^(memorial|monument)$/.test(g.historic||'')?'memorial':g.tourism==='artwork'?'artwork':g.amenity&&ADDABLE.includes(g.amenity)?g.amenity:/^(museum|gallery)$/.test(g.tourism||'')?'museum':g.natural==='tree'?'tree':/^(library|theatre|arts_centre|townhall|clock)$/.test(g.amenity||'')||g.man_made?'building':g.historic?'historic':g.tourism?'sight':null;if(!kind)return null;
- const p={id:e.type[0]+Number(e.id),kind,lat,lon};if(g.denotation&&/landmark|monument/.test(g.denotation))p.big=1;if(g.name){p.name={any:String(g.name)};for(const l in LANGUAGES)if(g['name:'+l])p.name[l]=String(g['name:'+l])}
+ const p={id:e.type[0]+Number(e.id),kind,lat,lon};if(kind==='artwork'){const a=String(g.artwork_type||'').split(';')[0].trim();if(ART[a])p.type=a;else if(!g.name&&!g.wikidata&&!g.image)p.bare=1}if(g.denotation&&/landmark|monument/.test(g.denotation))p.big=1;if(g.name){p.name={any:String(g.name)};for(const l in LANGUAGES)if(g['name:'+l])p.name[l]=String(g['name:'+l])}
  if(/^[a-z-]{2,12}:.+/.test(g.wikipedia||''))p.wiki=g.wikipedia;if(/^Q\d+$/.test(g.wikidata||''))p.q=g.wikidata;const f=commonsFile(g.wikimedia_commons)||commonsFile(g.image);if(f)p.file=f;if(g.memorial||[g.name,g.description,g.inscription].some(v=>v&&REMEMBER.test(v)))p.kind='memorial';return p}
 const missing=new Set(load('mls-missing',[]));
 async function around(){
  const la=cell(me.lat),lo=cell(me.lon),dy=M.box,dx=dy/Math.cos(la*Math.PI/180),g=.005,out=(f,a,b,m)=>f((f===Math.floor?Math.min(a,b)-m:Math.max(a,b)+m)/g)*g;
- const box=(mode==='way'?[out(Math.floor,me.lat,goal.lat,.0015),out(Math.floor,me.lon,goal.lon,.0015),out(Math.ceil,me.lat,goal.lat,.0015),out(Math.ceil,me.lon,goal.lon,.0015)]:[la-dy,lo-dx,la+dy,lo+dx]).map(v=>v.toFixed(4)).join(','),key='4'+mode+box,old=load('mls-places-'+mode,{});
- if((old.key===key||mode==='sport'&&old.key?.[0]==='4'&&old.at&&dist(me,old.at)<450)&&Date.now()-old.t<7*864e5){/* the photographs were not answered last time: ask again, but not all the time */if(old.dry&&Date.now()-old.dry>6e5){old.dry=Date.now();try{await photos(old.list);old.dry=0}catch(e){console.warn('photos',e)}save('mls-places-'+mode,old)}return old.list.filter(p=>!missing.has(p.id))}
+ const box=(mode==='way'?[out(Math.floor,me.lat,goal.lat,.0015),out(Math.floor,me.lon,goal.lon,.0015),out(Math.ceil,me.lat,goal.lat,.0015),out(Math.ceil,me.lon,goal.lon,.0015)]:[la-dy,lo-dx,la+dy,lo+dx]).map(v=>v.toFixed(4)).join(','),key='5'+mode+box,old=load('mls-places-'+mode,{});
+ if((old.key===key||mode==='sport'&&old.key?.[0]==='5'&&old.at&&dist(me,old.at)<450)&&Date.now()-old.t<7*864e5){/* the photographs were not answered last time: ask again, but not all the time */if(old.dry&&Date.now()-old.dry>6e5){old.dry=Date.now();try{await photos(old.list);old.dry=0}catch(e){console.warn('photos',e)}save('mls-places-'+mode,old)}return old.list.filter(p=>!missing.has(p.id))}
  const q=query(box);
- let err;for(const s of SERVERS)try{const c=new AbortController(),k=setTimeout(()=>c.abort(),28000);const r=await fetch(s,{method:'POST',body:new URLSearchParams({data:q}),signal:c.signal});clearTimeout(k);if(!r.ok)throw Error(r.status);
-  const seen=new Set();let list=(await r.json()).elements.map(read).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id));/* without photographs the game still works, with hints in words */let dry=0;try{list=await photos(list)}catch(e){console.warn('photos',e);dry=Date.now()}save('mls-places-'+mode,{key,dry,at:{lat:la,lon:lo},t:Date.now(),list});return list.filter(p=>!missing.has(p.id))}catch(e){err=e}
+ let err;for(const s of SERVERS)try{const c=new AbortController(),k=setTimeout(()=>c.abort(),28000);const send=data=>fetch(s,{method:'POST',body:new URLSearchParams({data}),signal:c.signal});let r=await send(q);/* 400 means the server did not understand the question: ask the shorter one, without schools */if(r.status===400)r=await send(q.replace(YOUNG(box),''));clearTimeout(k);if(!r.ok)throw Error(r.status);
+  const seen=new Set();const E=(await r.json()).elements,Y=E.filter(young);let list=E.map(read).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id)&&!Y.some(e=>beside(p,e)));/* without photographs the game still works, with hints in words */let dry=0;try{list=await photos(list)}catch(e){console.warn('photos',e);dry=Date.now()}save('mls-places-'+mode,{key,dry,at:{lat:la,lon:lo},t:Date.now(),list});return list.filter(p=>!missing.has(p.id))}catch(e){err=e}
  throw err}
 /* photographs of the places, and a second opinion about where they stand. A photograph counts only when a person linked it to this very place,
    its licence is free, and the sources agree: Wikidata puts the place within 150 m of the map, and the photo was taken within 250 m of it */
@@ -220,8 +224,8 @@ function nextStop(all,{skip=[],ahead=false}={}){
  const h=heading(),R=round.targets,last=R.length>=round.n-1,start=round.start||me,used=new Set([...R.map(t=>t.id),...skip]);
  const pick1=bins=>{let best=null,bs=-1e9;for(const p of all){if(used.has(p.id)||!bins&&p.kind==='waste_basket'||!rested(p))continue;const d=dist(me,p);if(d<M.min||d>M.max||R.some(o=>dist(o,p)<M.apart*.6))continue;
    const way=h?toward(h,to(me,p)):0;if(ahead&&way<.35)continue;const home=dist(p,start);
-   const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)+(p.photo?1.5:0)-(R.some(o=>o.kind===p.kind)?1.6:0)-Math.abs(d-M.ideal)/M.ideal*1.3+way*(last&&!ahead?.6:1.6)-Math.max(0,-.35-way)*(last?5:9)-(last?home/M.ideal*1.7:Math.max(0,home-1.8*M.ideal)/M.ideal)+Math.random();if(s>bs){bs=s;best=p}}return best};
- const p=pick1(false)||(R.length?null:pick1(true));return p&&{id:p.id,kind:p.kind,lat:p.lat,lon:p.lon,...(p.name?{name:p.name}:{}),...(p.wiki?{wiki:p.wiki}:{}),...(p.big?{big:p.big}:{}),...(p.near?{near:p.near}:{}),...(p.photo?{photo:p.photo,off:p.off}:{}),...hide(p)}}
+   const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)+(p.photo?1.5:0)-(p.bare?4:0)-(R.some(o=>o.kind===p.kind)?1.6:0)-Math.abs(d-M.ideal)/M.ideal*1.3+way*(last&&!ahead?.6:1.6)-Math.max(0,-.35-way)*(last?5:9)-(last?home/M.ideal*1.7:Math.max(0,home-1.8*M.ideal)/M.ideal)+Math.random();if(s>bs){bs=s;best=p}}return best};
+ const p=pick1(false)||(R.length?null:pick1(true));return p&&{id:p.id,kind:p.kind,lat:p.lat,lon:p.lon,...(p.name?{name:p.name}:{}),...(p.type?{type:p.type}:{}),...(p.wiki?{wiki:p.wiki}:{}),...(p.big?{big:p.big}:{}),...(p.near?{near:p.near}:{}),...(p.photo?{photo:p.photo,off:p.off}:{}),...hide(p)}}
 /* place: which of the round's areas is being filled; used for the next one, for another one, and when the player goes elsewhere */
 let deciding=false,quietUntil=0;
 async function giveStop({skip=[],ahead=false,text,auto=false}={}){if(deciding||!me||auto&&Date.now()<quietUntil)return false;deciding=true;
@@ -239,7 +243,7 @@ function chooseWay(all){
  const D=dist(me,goal),n=Math.max(1,Math.min(M.stops,Math.round(D/M.leg))),room=Math.max(M.slack,D*.14),ago=new Map(found.map(f=>[f.id,f.t])),out=[];
  const pool=all.filter(p=>p.kind!=='waste_basket'&&(TEST||!(Date.now()-(ago.get(p.id)||0)<14*864e5))).map(p=>{const a=dist(me,p),b=dist(p,goal);return{...p,extra:a+b-D,f:(a*a-b*b+D*D)/(2*D*D)}}).filter(p=>p.extra<room&&p.f>.08&&p.f<.97);
  for(let i=0;i<n;i++){let best=null,bs=-1e9;for(const p of pool){if(p.f<i/n||p.f>=(i+1)/n||out.some(o=>dist(o,p)<M.gap))continue;
-   const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)+(p.photo?1.5:0)-(out.some(o=>o.kind===p.kind)?1.6:0)-p.extra/room+Math.random()*1.4;if(s>bs){bs=s;best=p}}if(best)out.push(best)}
+   const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)+(p.photo?1.5:0)-(p.bare?4:0)-(out.some(o=>o.kind===p.kind)?1.6:0)-p.extra/room+Math.random()*1.4;if(s>bs){bs=s;best=p}}if(best)out.push(best)}
  return out.sort((a,b)=>a.f-b.f).map(({f,extra,...t},i)=>({...t,c:i,...hide(t)}))}
 async function newRound(byHand){if(busy||!me)return;const k=mode+cell(me.lat)+','+cell(me.lon);if(!byHand&&tried===k)return;tried=k;busy=true;panel();
  if(mode==='sport'){round={v:4,n:M.stops,test:TEST,day:day(),t:Date.now(),start:{...me},targets:[]};sel=null;if(!await giveStop({text:tr('Somewhere in the outlined area, one thing stayed real. Go and look')})&&!round.targets.length){save(M.key,round);pick(null);say(tr('Nothing is mapped nearby. Add a place of your own from the menu'),9000)}busy=false;panel();return}

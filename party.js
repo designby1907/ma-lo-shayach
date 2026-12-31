@@ -84,3 +84,5 @@ async function looks(src){const i=new Image(),own=typeof src!=='string',u=own?UR
  const d=g.getImageData(0,0,136,128).data,v=new Float32Array(17*16);for(let y=0;y<128;y++)for(let x=0;x<136;x++){const k=(y*136+x)*4;v[(y>>3)*17+(x>>3)]+=d[k]*.3+d[k+1]*.59+d[k+2]*.11}
  let s='';for(let y=0;y<16;y++)for(let x=0;x<16;x+=4){let n=0;for(let b=0;b<4;b++)n=n*2+(v[y*17+x+b]>v[y*17+x+b+1]?1:0);s+=n.toString(16)}return s}finally{if(own)URL.revokeObjectURL(u)}}
 const unlike=(a,b)=>{let n=0;for(let i=0;i<64;i++){let x=parseInt(a[i],16)^parseInt(b[i],16);while(x){n+=x&1;x>>=1}}return n};
+/* what kind of artwork the map says it is: a better hint than just "artwork" */
+const ART={sculpture:['A sculpture','the sculpture'],statue:['A statue','the statue'],mural:['A wall painting','the wall painting'],graffiti:['A wall painting','the wall painting'],painting:['A painting','the painting'],mosaic:['A mosaic','the mosaic'],relief:['A relief','the relief'],installation:['An installation','the installation']};
