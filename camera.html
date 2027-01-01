@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Paint by Walking</title>
-<script src="lang.js?v=51fd3451"></script>
+<script src="lang.js?v=23081c9d"></script>
 <script src="party.js?v=41ebc057"></script>
 <script src="paint.js?v=4dd4c634"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -248,9 +248,12 @@ function tooFar(){if(!here)return false;const y=(target.lat-here.lat)*111320,x=(
 /* a tap waits for its turn instead of getting lost, and goes before the next automatic look */
 let tapWaits=0;
 async function byHand(fx,fy,sure){const mine=++tapWaits;while(looking){await new Promise(r=>setTimeout(r,60));if(mine!==tapWaits||done)return}tapWaits=0;looking=true;const X=px,Y=py,A=asp,g=session;
- try{const lv=levels(RAW);await pieces(RAW,lv);bx.drawImage(RAW,0,0,M,M);const c={p:[fx,fy],g:new Uint8Array(Q*Q),n:target.the},o=await complete(c,lv,sure);if(g!==session||done)return;
-  if(c.wrong){if(hushed()){say(tr('That is not it. Keep looking, or ask for a hint'),5000);return}refusedAt=[fx,fy];if(++refused>1)$('hint').hidden=false,$('hint').textContent=tr('It really is'),$('hint').onclick=()=>{$('hint').hidden=true;byHand(...refusedAt,true)};say(refused>1?tr('Still does not look like {thing}. If you are sure, press It really is',{thing:target.the}):tr('That does not look like {thing}. Move closer and tap it again',{thing:target.the}),7000);return}
-  if(!o){say(tr('That didn\'t work. Move a little closer and tap the middle of it'),5000);return}
+ try{const lv=levels(RAW);await pieces(RAW,lv);bx.drawImage(RAW,0,0,M,M);const c={p:[fx,fy],g:new Uint8Array(Q*Q),n:target.the,hand:1};let o=await complete(c,lv,sure);
+  /* far away things are small: look again at just the part around the finger, so nobody has to walk closer */
+  if(!c.wrong&&(!o||o.f<.03)){const z=.45,x0=Math.max(0,Math.min(1-z,fx-z/2)),y0=Math.max(0,Math.min(1-z,fy-z/2)),k=mk(Math.round(RAW.width*z),Math.round(RAW.height*z));k.getContext('2d').drawImage(RAW,-x0*RAW.width,-y0*RAW.height);const l2=levels(k);await pieces(k,l2);bx.drawImage(k,0,0,M,M);const c2={...c,p:[(fx-x0)/z,(fy-y0)/z]},q=await complete(c2,l2,sure);if(q)o={...q,x:x0+q.x*z,y:y0+q.y*z,w:q.w*z,h:q.h*z,f:q.f*z*z};else if(!o&&c2.wrong)c.wrong=true}
+  if(g!==session||done)return;
+  if(c.wrong){if(hushed()){say(tr('That is not it. Keep looking, or ask for a hint'),5000);return}refusedAt=[fx,fy];if(++refused>1)$('hint').hidden=false,$('hint').textContent=tr('It really is'),$('hint').onclick=()=>{$('hint').hidden=true;byHand(...refusedAt,true)};say(refused>1?tr('Still does not look like {thing}. If you are sure, press It really is',{thing:target.the}):tr('That does not look like {thing}. Tap the middle of it, or try from another side',{thing:target.the}),7000);return}
+  if(!o){say(tr('That didn\'t work. Tap the middle of it, or try from another side. Stay on the pavement'),5000);return}
   const w=o.w*A,h=o.h;items=items.filter(i=>i.t);items.push({x:X+(o.x-.5)*A,y:Y+o.y-.5,w,h,r:Math.hypot(w,h)/2,m:o.m,sx:X+(fx-.5)*A,sy:Y+fy-.5,n:target.the,f:o.f,show:1,gone:0,t:0,at:performance.now()});if(FIND){const i=items.at(-1);if(mode==='photo')i.k=snap(i);dirty=true;$('use').hidden=false;say(tr('Is all of it marked? Tap again to correct it, or press This is it'),8000);return}say(own?tr('Is this what the painting shows? Tap again to paint it'):tr('Is this {thing}? Tap again to paint it',{thing:target.the}),6000)
  }finally{looking=false}}
 /* the map can be wrong: things get moved or were marked in the wrong place. Drop this one and never offer it again */
@@ -342,7 +345,8 @@ function plausible(u){if(!target||target.tap||!backMap)return true;if(target.any
 /* step 2 sometimes swallows the wall behind a lamp, or the whole building behind its sign. Then keep only the piece we were sure of, or nothing */
 const share=(u,m)=>{let n=0,s=0;for(let i=0;i<u.length;i++)if(u[i]>.5){n++;s+=m[i]}return n?s/n:0},sizeOf=u=>{let n=0;for(const z of u)n+=z>.5;return n/(Q*Q)};
 function unswallow(v,g){if(!backMap||target?.big||target?.tap||!(sizeOf(g)>0)||!(share(v,backMap)>.75&&share(v,thingMap)<.2))return v;return share(g,thingMap)>=.4&&sizeOf(g)>=.01?Float32Array.from(g):null}
-async function complete(c,lv,sure){const v=unswallow(await wholeAt(c.p,lv),c.g);if(!v){c.wrong=true;return null}let a=0;for(const z of v)a+=z>.5;const huge=a>Q*Q*(target?.big?.9:.4),u=new Float32Array(Q*Q);/* one tree, not the whole wood; one building, not the whole street */
+/* a stone sculpture often looks like a building to the recogniser: when a person points at an artwork, or insists, their word counts */
+async function complete(c,lv,sure){const w=await wholeAt(c.p,lv),v=sure||c.hand&&target?.any?w:unswallow(w,c.g);if(!v){c.wrong=true;return null}let a=0;for(const z of v)a+=z>.5;const huge=a>Q*Q*(target?.big?.9:.4),u=new Float32Array(Q*Q);/* one tree, not the whole wood; one building, not the whole street */
  const alone=target?.big&&a>Q*Q*.007;for(let i=0;i<u.length;i++)u[i]=alone?v[i]:huge?c.g[i]:Math.max(v[i],c.g[i]);
  let all=0,hum=0;for(let i=0;i<u.length;i++)if(u[i]>.5){all++;if(people[i]&&!target?.tap){hum++;u[i]=0}} /* statues look like people: when a person points, trust them */
  if(hum>all*.4)return null;
@@ -405,7 +409,7 @@ if(FIND){document.querySelector('h1').textContent=tr('I found a place');$('hint'
  $('sources').append(...SRC.map(([,n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;return b}),u,b)}
 else if(own&&target){document.querySelector('h1').textContent=target.z&&!target.hint?tr('Where is this?'):tr('Find {thing}',{thing:target.the});$('hint').hidden=$('items').hidden=true;const t=load('mls-round',{targets:[]}).targets.find(t=>t.id===own.id),no=document.createElement('button');no.textContent=tr('It is not here');no.onclick=notHere;$('sources').style.gridTemplateColumns='1fr 1fr';$('sources').append(link(tr('Back to the map'),'./'),no);
  $('clue').hidden=false;drawClue($('clue').firstChild,own,t?.whole);$('clue').onclick=()=>$('clue').classList.toggle('large');$('clue').addEventListener('pointerdown',e=>e.stopPropagation())}
-else if(target){const head=()=>document.querySelector('h1').textContent=hushed()?target.any?tr('What is hiding here?'):tr('What stayed real?'):tr('Find {thing}',{thing:target.the});head();const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('Back to the map');const no=document.createElement('button');no.id='gone';no.textContent=tr('It is not here');no.hidden=hushed();no.onclick=notHere;$('sources').style.gridTemplateColumns='repeat(auto-fit,minmax(120px,1fr))';$('sources').append(a,no);$('hint').hidden=!hushed();$('hint').onclick=()=>{target.hint=1;for(const k of['mls-round','mls-round-way']){const r=load(k,{targets:[]}),t=r.targets.find(t=>t.id===target.id);if(t){t.hint=1;save(k,r)}}$('hint').hidden=true;$('gone').hidden=false;head();say(tr('Hint: {thing}',{thing:target.the}),7000)};$('items').hidden=true}
+else if(target){const head=()=>document.querySelector('h1').textContent=hushed()?target.any?tr('Found something special? Tap it'):tr('What stayed real?'):tr('Find {thing}',{thing:target.the});head();const a=document.createElement('a');a.className='btn';a.href='./';a.textContent=tr('Back to the map');const no=document.createElement('button');no.id='gone';no.textContent=tr('It is not here');no.hidden=hushed();no.onclick=notHere;$('sources').style.gridTemplateColumns='repeat(auto-fit,minmax(120px,1fr))';$('sources').append(a,no);$('hint').hidden=!hushed();$('hint').onclick=()=>{target.hint=1;for(const k of['mls-round','mls-round-way']){const r=load(k,{targets:[]}),t=r.targets.find(t=>t.id===target.id);if(t){t.hint=1;save(k,r)}}$('hint').hidden=true;$('gone').hidden=false;head();say(tr('Hint: {thing}',{thing:target.the}),7000)};$('items').hidden=true}
 else{document.querySelector('h1').textContent=LEARN?tr('How to play'):tr('Right here');
  /* choosing a photo is a tool for testing recognition, not part of the game */
  if(TESTING&&!LEARN){$('sources').style.gridTemplateColumns='1fr 1fr';$('sources').append(...SRC.map(([,n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;return b}))}
