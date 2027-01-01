@@ -127,12 +127,14 @@ const complete=()=>round.targets.length>0&&round.targets.every(isFound)&&(mode!=
 let picURL=null;
 async function showCollage(){const L1=painted();if(!L1.length)return;const n=L1.length,m=round.m||0,facts=[n===1?tr('One place'):tr('{n} places',{n}),...(m>=50?[metres(m)]:[])];
  const c=await makeCollage(L1.map(f=>({pic:f.big||f.pic,text:label(f),color:PAINT.light[(f.c??0)%5]})),facts,new Date(Math.max(...L1.map(f=>f.t))).toLocaleDateString(LANG==='en'?'en-GB':LANG,{day:'numeric',month:'long',year:'numeric'}));
- const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(picURL)URL.revokeObjectURL(picURL);picURL=URL.createObjectURL(blob);$('sheetPic').src=picURL;$('keep').href=picURL;
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.92));if(picURL)URL.revokeObjectURL(picURL);picURL=URL.createObjectURL(blob);keptReset($('keep'),$('keepNote'));$('sheetPic').src=picURL;$('keep').href=picURL;
  $('doneText').textContent=complete()?tr('Every place on this walk is painted. Well done!'):tr('You arrived, and painted {n} on the way',{n});
  const file=new File([blob],'paint-by-walking.jpg',{type:'image/jpeg'});$('share').hidden=!navigator.canShare?.({files:[file]});$('share').onclick=()=>navigator.share({files:[file],title:'Paint by Walking'}).catch(()=>{});
  $('after').textContent=mode==='way'?tr('New place'):tr('New round');$('after').onclick=()=>{$('done').close();$('fresh').onclick()};$('shut').onclick=()=>$('done').close();
  const got=freshStyles();if(got.length)$('doneText').textContent+=' '+got.map(n=>tr('New style: {name}. Choose it in the camera',{name:n})).join(' ');
  $('cheer').hidden=true;if(!$('done').open)$('done').showModal();splash($('done'))}
+
+keptNote($('keep'),$('keepNote'));
 
 /* ---------- walking ---------- */
 let last=null;const w0=load('mls-walk',{});let walk=w0.day===day()?w0.m:0;

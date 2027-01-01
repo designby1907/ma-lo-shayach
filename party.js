@@ -86,3 +86,6 @@ async function looks(src){const i=new Image(),own=typeof src!=='string',u=own?UR
 const unlike=(a,b)=>{let n=0;for(let i=0;i<64;i++){let x=parseInt(a[i],16)^parseInt(b[i],16);while(x){n+=x&1;x>>=1}}return n};
 /* what kind of artwork the map says it is: a better hint than just "artwork" */
 const ART={sculpture:['A sculpture','the sculpture'],statue:['A statue','the statue'],mural:['A wall painting','the wall painting'],graffiti:['A wall painting','the wall painting'],painting:['A painting','the painting'],mosaic:['A mosaic','the mosaic'],relief:['A relief','the relief'],installation:['An installation','the installation']};
+/* a download gives no sign of its own inside the game: say that it was sent, and what to do if it does not turn up */
+function keptNote(link,note){link.addEventListener('click',()=>{link.textContent=tr('Sent to downloads');note.hidden=false;note.textContent=tr('Look in the Downloads folder. If it is not there, press Share and choose your gallery, or press and hold the picture and download it')})}
+function keptReset(link,note){link.textContent=tr('Save picture');note.hidden=true}

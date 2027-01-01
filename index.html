@@ -95,7 +95,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 @media(min-width:860px){#menu{grid-template-rows:none;grid-template-columns:1.1fr 1fr}#hero{border-bottom:0;border-inline-end:3px solid var(--ink)}#sheet{align-content:center;padding:32px}.brand{margin-top:0}}
 @media(max-height:600px){#targets button{min-height:64px}#targets .pot{display:none}}
 </style>
-<script src="lang.js?v=e721cf4a"></script>
+<script src="lang.js?v=2331999a"></script>
 </head>
 <body>
 <main id="stage"><div id="map" dir="ltr"></div>
@@ -127,7 +127,7 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 <p><b data-t>On the way, watch the street, not the screen.</b> <span data-t>The camera opens only when you arrive.</span></p>
 <p data-t>Your exact location, progress and paintings stay on the phone. To show the map and what is on it, the OpenFreeMap, OpenStreetMap and Wikimedia servers receive the general area.</p>
 </div></section>
-<dialog id="done"><h2 data-t>The picture you made</h2><p id="doneText"></p><img id="sheetPic" alt="Collage of the paintings from this walk" data-ta><div class="acts"><button id="share" class="main" data-t>Share</button><a class="btn" id="keep" download="paint-by-walking.jpg" data-t>Save picture</a><button id="after"></button><button id="shut" data-t>Close</button></div></dialog>
+<dialog id="done"><h2 data-t>The picture you made</h2><p id="doneText"></p><img id="sheetPic" alt="Collage of the paintings from this walk" data-ta><p id="keepNote" role="status" hidden></p><div class="acts"><button id="share" class="main" data-t>Share</button><a class="btn" id="keep" download="paint-by-walking.jpg" data-t>Save picture</a><button id="after"></button><button id="shut" data-t>Close</button></div></dialog>
 <dialog id="look"><canvas width="560" height="560"></canvas><p></p><p id="credit"></p><button data-t>Close</button></dialog>
 <dialog id="mineBox"><h2 data-t>My places</h2><p id="mineNote"></p><div class="acts"><a class="btn main" href="camera.html#found" data-t>I found a place</a><button id="mineGps" class="main" hidden data-t>Take locations from my photos</button><button id="mineOut" data-t>Save to a file</button><button id="mineIn" data-t>Load from a file</button><button id="mineShut" data-t>Close</button></div><div id="mineList"></div><input type="file" id="mineShots" multiple hidden><input type="file" id="mineFile" accept=".json,application/json" hidden></dialog>
 <script src="vendor/leaflet/leaflet.js?v=db49d009"></script>
@@ -135,8 +135,8 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 <script src="vendor/maplibre/leaflet-maplibre-gl.js?v=1e6cf8cb"></script>
 <script src="mapstyle.js?v=58c347bf"></script>
 <script src="hero.js?v=ccd8f25b"></script>
-<script src="party.js?v=41ebc057"></script>
+<script src="party.js?v=6a77ec3f"></script>
 <script src="paint.js?v=4dd4c634"></script>
-<script src="map.js?v=4692abbd"></script>
+<script src="map.js?v=b08ed464"></script>
 </body>
 </html>

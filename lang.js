@@ -173,6 +173,8 @@ he:{name:'עברית',dir:'rtl',words:{
  "Someone made something special here. Look around, and tap it when you find it": "מישהו יצר כאן משהו מיוחד. חפשו מסביב, וגעו בו כשתמצאו",
  "Found something special? Tap it": "מצאתם משהו מיוחד? געו בו",
  "This one is on a roundabout. Look for it and take it from the pavement, and never walk onto the road": "הפעם זה בכיכר. מחפשים ומצלמים מהמדרכה, ולא נכנסים לכביש",
+ "Sent to downloads": "נשלחה להורדות ✓",
+ "Look in the Downloads folder. If it is not there, press Share and choose your gallery, or press and hold the picture and download it": "חפשו בתיקיית ההורדות. אם היא לא שם, לחצו על שיתוף ובחרו את הגלריה, או לחצו לחיצה ארוכה על התמונה והורידו אותה",
  "Again": "שוב",
  "Anime": "אנימה",
  "Artwork": "יצירת אומנות",

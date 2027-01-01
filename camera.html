@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Paint by Walking</title>
-<script src="lang.js?v=e721cf4a"></script>
-<script src="party.js?v=41ebc057"></script>
+<script src="lang.js?v=2331999a"></script>
+<script src="party.js?v=6a77ec3f"></script>
 <script src="paint.js?v=4dd4c634"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
@@ -59,7 +59,7 @@ button[aria-pressed=true]{background:var(--coral);color:var(--on)}
 <div class="styles" id="styles" role="group" aria-label="Style" data-tl></div>
 <div class="row" id="sources" role="group" aria-label="What to paint" data-tl></div>
 </section>
-<dialog id="shot"><img id="shotPic" alt="The painting you just took" data-ta><div class="acts"><button id="shotShare" class="main" data-t>Share</button><a class="btn" id="shotKeep" data-t>Save picture</a><button id="shotShut" data-t>Close</button></div></dialog>
+<dialog id="shot"><img id="shotPic" alt="The painting you just took" data-ta><p id="shotNote" role="status" hidden></p><div class="acts"><button id="shotShare" class="main" data-t>Share</button><a class="btn" id="shotKeep" data-t>Save picture</a><button id="shotShut" data-t>Close</button></div></dialog>
 <dialog id="place"><form><canvas id="clueView" width="420" height="420"></canvas>
 <label><input type="checkbox" id="part"><span data-t>Show only a detail, as a riddle</span></label>
 <fieldset><legend data-t>How easy is it to notice?</legend><label><input type="radio" name="ease" value="miss"><span data-t>Easy to miss</span></label><label><input type="radio" name="ease" value="usual" checked><span data-t>Usual</span></label><label><input type="radio" name="ease" value="far"><span data-t>Seen from afar</span></label></fieldset>
@@ -201,7 +201,7 @@ async function shoot(){if(mode==='camera'&&!live()||lost)return;const f=Math.max
  $('flash').classList.remove('go');void $('flash').offsetWidth;$('flash').classList.add('go');try{navigator.vibrate?.(30)}catch{}
  const blob=await new Promise(r=>out.toBlob(r,'image/jpeg',.93));if(!blob)return say(tr('The picture could not be saved. Try again'));
  const name='paint-by-walking-'+Date.now()+'.jpg',file=new File([blob],name,{type:'image/jpeg'});if(shotURL)URL.revokeObjectURL(shotURL);shotURL=URL.createObjectURL(blob);
- $('shotPic').src=shotURL;$('shotKeep').href=shotURL;$('shotKeep').download=name;$('shotShare').hidden=!navigator.canShare?.({files:[file]});$('shotShare').onclick=()=>navigator.share({files:[file],title:'Paint by Walking'}).catch(()=>{});$('shot').showModal()}
+ keptReset($('shotKeep'),$('shotNote'));$('shotPic').src=shotURL;$('shotKeep').href=shotURL;$('shotKeep').download=name;$('shotShare').hidden=!navigator.canShare?.({files:[file]});$('shotShare').onclick=()=>navigator.share({files:[file],title:'Paint by Walking'}).catch(()=>{});$('shot').showModal()}
 const tmp=mk(2,2),tx=tmp.getContext('2d');
 let session=0,lost=false,slow=0,prev=0;
 const DUR=calm?1:1100;
@@ -396,7 +396,7 @@ async function watch(now){
 }
 
 /* ---------- controls ---------- */
-let down=null;for(const i of['win','shutter'])$(i).addEventListener('pointerdown',e=>e.stopPropagation());$('shutter').onclick=shoot;$('shotShut').onclick=()=>$('shot').close();
+let down=null;for(const i of['win','shutter'])$(i).addEventListener('pointerdown',e=>e.stopPropagation());$('shutter').onclick=shoot;$('shotShut').onclick=()=>$('shot').close();keptNote($('shotKeep'),$('shotNote'));
 stage.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,px,py,m:0};stage.setPointerCapture(e.pointerId)});
 stage.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.m=Math.max(down.m,Math.hypot(dx,dy));if(mode!=='camera'&&down.m>6){px=down.px-dx/H;py=down.py-dy/H;clampPan();dirty=true}});
 stage.addEventListener('pointerup',e=>{if(down&&down.m<12)tap(e.clientX,e.clientY);down=null});
