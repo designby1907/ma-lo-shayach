@@ -37,7 +37,10 @@ const metres=m=>m<1000?tr('{n} m',{n:Math.round(m/10)*10}):tr('{n} km',{n:(m/100
 const label=t=>t.name?(t.name[LANG]||t.name.any||tr(KINDS[t.kind])):ART[t.type]?tr(ART[t.type][0]):tr(KINDS[t.kind]||'Sight');
 /* Sporty is a hunt: the map shows only an area (centre z, radius r). What hides in it is told only as a hint */
 const secret=t=>!!t.z&&!t.hint&&!isFound(t),spot=t=>t.z&&!isFound(t)?t.z:t;
-const AREAS=['The red area','The teal area','The purple area','The pink area','The green area'],title=t=>secret(t)?tr(AREAS[t.c%5]):label(t),sign=t=>secret(t)?'secret':t.kind;
+const AREAS=['The red area','The teal area','The purple area','The pink area','The green area'],
+/* a painting to look for, or one that is still being painted. Without one the game says what to look for, such as "a sculpture", but not its name */
+ pictured=t=>!!own(t)||!!t.photo&&!clues.has(t.id),word=t=>ART[t.type]?tr(ART[t.type][0]):tr(KINDS[t.kind]||'Sight'),
+ title=t=>!secret(t)?label(t):pictured(t)?tr(AREAS[t.c%5]):word(t),sign=t=>secret(t)&&pictured(t)?'secret':t.kind;
 /* how much fun each thing is to find; bins only when there is nothing else */
 /* since the thing is where the walk leads, it has to be worth it: benches, taps and plain trees only when there is little else */
 const FUN={place:4.6,artwork:3,fountain:2.7,building:2.5,historic:2.5,sight:2.5,museum:2.3,tree:.3,drinking_water:.2,bench:0,bicycle_parking:-1,waste_basket:-9};
@@ -109,7 +112,7 @@ function panel(){
  c.textContent=txt;c.disabled=!on}
 function choosePlace(t){pick(t.id);follow=false;$('here').hidden=!me;me?frame([[me.lat,me.lon],[spot(t).lat,spot(t).lon]],{paddingTopLeft:[48,100],maxZoom:18}):map.setView([spot(t).lat,spot(t).lon],17)}
 /* hints come one at a time and never give more than was asked for: a smaller area, then more about the thing, and only then the exact spot */
-const nextHint=t=>{const o=own(t);return!t.nearer?'nearer':o&&!t.photo?o.part&&!t.whole?'whole':o.say&&!t.said?'said':!t.exact?'exact':null:!t.hint?'hint':!t.exact?'exact':null};
+const nextHint=t=>{const o=own(t);return!t.nearer?'nearer':o&&!t.photo?o.part&&!t.whole?'whole':o.say&&!t.said?'said':!t.exact?'exact':null:!t.hint&&(t.name||t.photo)?'hint':!t.exact?'exact':null};
 $('hint').onclick=()=>{const t=round.targets.find(t=>t.id===sel),k=t&&nextHint(t);if(!k)return;t[k]=1;
  if(k==='nearer'){t.r=Math.max(20,t.off||0,t.r*.5);Object.assign(t,hide(t,t.r))}if(k==='exact'){t.z={lat:t.lat,lon:t.lon};t.r=Math.max(t.road?60:20,Math.min(own(t)?.near||25,40))}if(me&&t.best)t.best=dist(me,t.z);
  save(M.key,round);pinsNow();panel();say({nearer:tr('The area is smaller now'),whole:tr('Now you can see the whole painting'),said:own(t)?.say,hint:tr('Hint: {thing}',{thing:label(t)}),exact:t.photo||!own(t)?tr('According to the map it is here. The map can be a little off'):tr('This is the exact spot')}[k],7000)};
@@ -214,7 +217,7 @@ const rested=p=>TEST||!(Date.now()-(found.find(f=>f.id===p.id)?.t||0)<14*864e5);
 /* sights for a tourist: many random sets are tried, and the one that is both interesting and walkable in one line wins */
 function route(set){const left=[...set],line=[];let p=me,len=0;while(left.length){left.sort((a,b)=>dist(p,a)-dist(p,b));len+=dist(p,left[0]);p=left.shift();line.push(p)}return{line,len}}
 function choose(all){
- const old=new Set(round.targets.map(t=>t.id)),pool=all.map(p=>({...p,d:dist(me,p)})).filter(p=>p.d>M.min&&p.d<M.max&&rested(p)).map(p=>({...p,s:(p.wiki?2:0)+(p.kind==='memorial'?-1.2:p.photo?1.5:0)+(p.name?.5:-1)-(old.has(p.id)?1.5:0)}));
+ const old=new Set(round.targets.map(t=>t.id)),pool=all.map(p=>({...p,d:dist(me,p)})).filter(p=>p.d>M.min&&p.d<M.max&&rested(p)).map(p=>({...p,s:(p.wiki?2:0)+(p.kind==='memorial'?-1.2:p.photo?3:0)+(p.name?.5:-1)-(old.has(p.id)?1.5:0)}));
  let best=null,bs=-1e9;for(let k=0;k<120;k++){const set=[];let p=me;
   while(set.length<M.stops){let b=null,v=-1e9;for(const c of pool){if(set.some(o=>o.id===c.id||dist(o,c)<M.apart))continue;const x=c.s-(set.some(o=>o.kind===c.kind)?.7:0)-dist(p,c)/M.ideal+Math.random()*2.2;if(x>v){v=x;b=c}}if(!b)break;set.push(b);p=b}
   if(!set.length)break;const r=route(set),v=set.reduce((a,c)=>a+c.s,0)+set.length*1.5-r.len/M.ideal*1.3;if(v>bs){bs=v;best=r.line}}
@@ -229,16 +232,17 @@ const to=(a,b)=>[(b.lon-a.lon)*Math.cos(a.lat*Math.PI/180),b.lat-a.lat],toward=(
 function heading(){const far=TEST?25:45,from=[...trail].reverse().find(q=>dist(q,me)>=far);return from?to(from,me):null}
 function nextStop(all,{skip=[],ahead=false}={}){
  const h=heading(),R=round.targets,last=R.length>=round.n-1,start=round.start||me,used=new Set([...R.map(t=>t.id),...skip]);
- const pick1=bins=>{let best=null,bs=-1e9;for(const p of all){if(used.has(p.id)||!bins&&p.kind==='waste_basket'||!rested(p))continue;const d=dist(me,p);if(d<M.min||d>M.max||R.some(o=>dist(o,p)<M.apart*.6))continue;
-   const way=h?toward(h,to(me,p)):0;if(ahead&&way<.35)continue;const home=dist(p,start);
+ /* places with a painting come first. The others fill in when there is none within a walk, or only by turning back */
+ const painting=p=>p.photo||p.kind==='place',pick1=(bins,only)=>{let best=null,bs=-1e9;for(const p of all){if(only&&!painting(p))continue;if(used.has(p.id)||!bins&&p.kind==='waste_basket'||!rested(p))continue;const d=dist(me,p);if(d<M.min||d>M.max||R.some(o=>dist(o,p)<M.apart*.6))continue;
+   const way=h?toward(h,to(me,p)):0;if(ahead&&way<.35||only&&way<-.35)continue;const home=dist(p,start);
    const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)+(p.photo?1.5:0)-(p.bare?4:0)-(R.some(o=>o.kind===p.kind)?1.6:0)-Math.abs(d-M.ideal)/M.ideal*1.3+way*(last&&!ahead?.6:1.6)-Math.max(0,-.35-way)*(last?5:9)-(last?home/M.ideal*1.7:Math.max(0,home-1.8*M.ideal)/M.ideal)+Math.random();if(s>bs){bs=s;best=p}}return best};
- const p=pick1(false)||(R.length?null:pick1(true));return p&&{id:p.id,kind:p.kind,lat:p.lat,lon:p.lon,...(p.name?{name:p.name}:{}),...(p.type?{type:p.type}:{}),...(p.wiki?{wiki:p.wiki}:{}),...(p.big?{big:p.big}:{}),...(p.near?{near:p.near}:{}),...(p.photo?{photo:p.photo,off:p.off}:{}),...hide(p)}}
+ const p=pick1(false,true)||pick1(false)||(R.length?null:pick1(true));return p&&{id:p.id,kind:p.kind,lat:p.lat,lon:p.lon,...(p.name?{name:p.name}:{}),...(p.type?{type:p.type}:{}),...(p.wiki?{wiki:p.wiki}:{}),...(p.big?{big:p.big}:{}),...(p.near?{near:p.near}:{}),...(p.photo?{photo:p.photo,off:p.off}:{}),...hide(p)}}
 /* place: which of the round's areas is being filled; used for the next one, for another one, and when the player goes elsewhere */
 let deciding=false,quietUntil=0;
 async function giveStop({skip=[],ahead=false,text,auto=false}={}){if(deciding||!me||auto&&Date.now()<quietUntil)return false;deciding=true;
  try{const all=[...await around(),...mineLite()].filter(huntable),open=round.targets.filter(isFound),was=round.targets.find(t=>!isFound(t));const keep=round.targets;round.targets=open;const t=nextStop(all,{skip:[...(round.no||[]),...skip],ahead});
   if(!t){quietUntil=Date.now()+45000;round.targets=keep;if(!was&&open.length){round.n=open.length;save(M.key,round);showCollage()}return false}
-  ringed(t);round.targets=[...open,{...t,c:open.length,best:dist(me,t.z)}];save(M.key,round);pick(t.id);frame([[me.lat,me.lon],...region(t)],{maxZoom:17.5});follow=false;$('here').hidden=false;if(t.road)say(PAVEMENT(),11000);else if(text)say(text,7000);return true}
+  ringed(t);round.targets=[...open,{...t,c:open.length,best:dist(me,t.z)}];save(M.key,round);pick(t.id);frame([[me.lat,me.lon],...region(t)],{maxZoom:17.5});follow=false;$('here').hidden=false;const what=pictured(t)?'':tr('This time: {thing}',{thing:word(t)});text=[t.road?PAVEMENT():text,what].filter(Boolean).join('. ');if(text)say(text,t.road?11000:8000);return true}
  catch(e){console.warn(e);quietUntil=Date.now()+30000;say(tr('The map server is busy. Try a new round in a minute'),9000);return false}finally{deciding=false;panel()}}
 /* an area never moves while the player is walking to it. Only when they clearly leave it behind is it exchanged for one ahead */
 function strayed(){const t=round.targets.find(t=>!isFound(t));if(!t?.z||deciding||busy||acc>35)return;const d=dist(me,t.z);if(d<(t.best??1e9)){t.best=d;return}
@@ -250,7 +254,7 @@ function chooseWay(all){
  const D=dist(me,goal),n=Math.max(1,Math.min(M.stops,Math.round(D/M.leg))),room=Math.max(M.slack,D*.14),ago=new Map(found.map(f=>[f.id,f.t])),out=[];
  const pool=all.filter(p=>p.kind!=='waste_basket'&&(TEST||!(Date.now()-(ago.get(p.id)||0)<14*864e5))).map(p=>{const a=dist(me,p),b=dist(p,goal);return{...p,extra:a+b-D,f:(a*a-b*b+D*D)/(2*D*D)}}).filter(p=>p.extra<room&&p.f>.08&&p.f<.97);
  for(let i=0;i<n;i++){let best=null,bs=-1e9;for(const p of pool){if(p.f<i/n||p.f>=(i+1)/n||out.some(o=>dist(o,p)<M.gap))continue;
-   const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)+(p.photo?1.5:0)-(p.bare?4:0)-(out.some(o=>o.kind===p.kind)?1.6:0)-p.extra/room+Math.random()*1.4;if(s>bs){bs=s;best=p}}if(best)out.push(best)}
+   const s=(FUN[p.kind]??0)*.9+(p.kind==='tree'&&(p.name||p.big)?1:0)+(p.photo||p.kind==='place'?6:0)-(p.bare?4:0)-(out.some(o=>o.kind===p.kind)?1.6:0)-p.extra/room+Math.random()*1.4;if(s>bs){bs=s;best=p}}if(best)out.push(best)}
  return out.sort((a,b)=>a.f-b.f).map(({f,extra,...t},i)=>({...t,c:i,...hide(t)}))}
 async function newRound(byHand){if(busy||!me)return;const k=mode+cell(me.lat)+','+cell(me.lon);if(!byHand&&tried===k)return;tried=k;busy=true;panel();
  if(mode==='sport'){round={v:4,n:M.stops,test:TEST,day:day(),t:Date.now(),start:{...me},targets:[]};sel=null;if(!await giveStop({text:tr('Somewhere in the outlined area, one thing stayed real. Go and look')})&&!round.targets.length){save(M.key,round);pick(null);say(tr('Nothing is mapped nearby. Add a place of your own from the menu'),9000)}busy=false;panel();return}
