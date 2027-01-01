@@ -15,7 +15,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=a7837102">
 <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v=ab1e70d5">
-<link rel="stylesheet" href="style.css?v=59372667">
+<link rel="stylesheet" href="style.css?v=f85c8631">
 <style>
 /* map */
 #map{position:absolute;inset:0;background:#f4f1f2;font:inherit}
@@ -25,7 +25,7 @@
 .leaflet-container .leaflet-control-attribution{font:12px Assistant,Arial,sans-serif}
 #bar{position:absolute;z-index:950;top:12px;inset-inline:12px;display:flex;justify-content:space-between;align-items:center;gap:10px;pointer-events:none}
 #bar>*{pointer-events:auto}
-#open{display:flex;gap:8px;align-items:center;min-height:52px;padding:4px 14px 4px 10px;direction:ltr;font-size:18px}
+#open{min-height:52px;padding:4px 12px}
 #open img{height:42px}
 #walk{background:var(--board);border:2.5px solid var(--ink);border-radius:14px;padding:5px 12px;font:600 17px/1.1 Fredoka,Assistant,Arial,sans-serif;text-align:center}
 #walk small{display:block;font:600 13px/1.1 Assistant,Arial,sans-serif}
@@ -34,6 +34,7 @@
 #targets{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 #targets.many{grid-auto-columns:132px;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px;scroll-snap-type:x proximity;scroll-padding-inline:16px}
 #targets button{padding:8px 6px;min-height:112px;gap:4px;align-content:center;scroll-snap-align:start;border-color:var(--c)}
+#targets small:empty{display:none}
 #targets b{font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 #targets small{font:600 14px/1.1 Assistant,Arial,sans-serif}
 #targets [aria-pressed=true]{background:var(--c);color:var(--on)}
@@ -68,6 +69,13 @@ dialog h2{font-size:26px;margin-bottom:8px}dialog p{margin:0 0 12px}
 @keyframes pop{from{transform:scale(.5);opacity:0}}
 @media(prefers-reduced-motion:reduce){#cheer{animation:none}}
 /* menu */
+#dock{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#dock>*{min-height:72px;font-size:15px;gap:3px;padding:6px 4px;align-content:center}#dock .g{width:28px;height:28px}#dock .hot{background:var(--ink);color:var(--board)}
+#back{position:fixed;z-index:3;top:12px;inset-inline-end:12px;width:50px;height:50px;padding:0;border-radius:50%}
+.shut{width:100%;margin-top:14px}.fine{font-size:14px;margin:12px 0 0!important}#setBox .pills{margin-bottom:10px}#setBox label{display:flex;gap:10px;align-items:center;min-height:46px;font-weight:600}#setBox input{width:24px;height:24px;accent-color:var(--coral)}
+@media(max-height:690px){#menu #modes button{min-height:104px;padding:8px 12px}#modes svg{width:40px;height:34px}#dock>*{min-height:60px}.brand img{height:48px}}
+#styleBox .styles{grid-auto-flow:row;grid-template-columns:1fr 1fr;grid-auto-columns:auto;margin:0;padding:0;overflow:visible}#styleNote{margin:10px 0 0;text-align:center;font-weight:600}
+.go .g{width:22px;height:22px}.go>*{display:flex;align-items:center;justify-content:center;gap:6px}#cam .g{width:26px;height:26px}#cam:disabled{font-size:20px}
+.later{font-size:0;display:flex;align-items:center;justify-content:center}.later::before{content:'';width:26px;height:26px;border-radius:50%;border:2.5px dashed var(--line)}
 #menu{position:fixed;inset:0;z-index:2000;background:var(--board);overflow-y:auto;display:grid;grid-template-rows:clamp(180px,27vh,360px) auto}
 #hero{position:relative;border-bottom:3px solid var(--ink);background:var(--board);overflow:hidden}
 #hero>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -95,48 +103,47 @@ input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none}
 @media(min-width:860px){#menu{grid-template-rows:none;grid-template-columns:1.1fr 1fr}#hero{border-bottom:0;border-inline-end:3px solid var(--ink)}#sheet{align-content:center;padding:32px}.brand{margin-top:0}}
 @media(max-height:600px){#targets button{min-height:64px}#targets .pot{display:none}}
 </style>
-<script src="lang.js?v=9a25bc48"></script>
+<script src="lang.js?v=3bf0b773"></script>
 </head>
 <body>
 <main id="stage"><div id="map" dir="ltr"></div>
-<div id="bar"><button id="open" aria-label="Menu" data-tl><img src="icons/logo.svg" alt=""><span data-t>Menu</span></button><div id="walk"></div></div>
+<div id="bar"><button id="open" aria-label="Menu" data-tl><img src="icons/logo.svg" alt=""></button><div id="walk"></div></div>
 <div id="cheer" role="status" hidden><b></b><span></span></div>
 <div id="msg" role="status" class="off"></div><button id="here" hidden aria-label="Where am I" data-tl><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></main>
 <section id="panel">
 <div id="targets" role="group" aria-label="Things nearby" data-tl></div>
-<button id="clue" hidden><canvas width="240" height="240"></canvas><span><b data-t>Where is this?</b><span id="clueSay"></span></span></button>
-<div class="go three"><button id="cam" class="main" disabled></button><a class="btn" id="nav" target="_blank" rel="noopener" hidden data-t>Directions</a><a class="btn" id="read" target="_blank" rel="noopener" hidden data-t>Its story</a><button id="hint" hidden data-t>Hint</button><button id="fresh" data-t>New round</button></div>
+<button id="clue" hidden><canvas width="240" height="240"></canvas><span><b></b><span id="clueSay"></span></span></button>
+<div class="go three"><button id="cam" class="main" disabled></button><a class="btn" id="nav" target="_blank" rel="noopener" hidden data-g="nav" data-t>Directions</a><a class="btn" id="read" target="_blank" rel="noopener" hidden data-g="book" data-t>Its story</a><button id="hint" hidden data-g="hint" data-t>Hint</button><button id="fresh"></button></div>
 </section>
 <section id="menu" hidden>
 <div id="hero"></div>
 <div id="sheet">
+<button id="back" hidden aria-label="Close" data-tl></button>
 <div class="brand"><img src="icons/logo.svg" alt=""><h1>Paint by<br>Walking</h1></div>
-<div class="set"><div class="pills" id="langs" role="group" aria-label="Language" data-tl></div>
-<div class="pills" id="themes" role="group" aria-label="Appearance" data-tl><button id="light" data-t>Light</button><button id="dark" data-t>Dark</button></div></div>
-<p data-t>The street turns into a painting, and only one thing stays real. Walk to it, find it with the camera, and your map fills with colour.</p>
 <div id="modes">
-<button id="sport"><svg viewBox="0 0 64 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14c5 5 11 5 16 0l14 16c5 4 18 3 18 12v4H8z"/><path d="M8 38h48M27 21l-5 4M33 27l-5 4"/></svg><b data-t>Sporty</b><span data-t>A short walk near home, three hidden things, one at a time</span></button>
-<button id="tour"><svg viewBox="0 0 64 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20L32 5l26 15zM12 26v18M25 26v18M39 26v18M52 26v18M6 50h52"/></svg><b data-t>Tourist</b><span data-t>A route between five sights, to get to know the city</span></button>
-<button id="way"><svg viewBox="0 0 64 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 30V6h14l-4 5 4 5H44"/><path d="M6 48c14 4 10-14 22-12s8 14 20 6" stroke-dasharray="1 8"/></svg><b data-t>On the way</b><span data-t>Choose where you are going, and find things as you walk</span></button>
+<button id="sport"><svg viewBox="0 0 64 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 14c5 5 11 5 16 0l14 16c5 4 18 3 18 12v4H8z"/><path d="M8 38h48M27 21l-5 4M33 27l-5 4"/></svg><b data-t>Sporty</b><span data-t>3 finds near you</span></button>
+<button id="tour"><svg viewBox="0 0 64 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 20L32 5l26 15zM12 26v18M25 26v18M39 26v18M52 26v18M6 50h52"/></svg><b data-t>Tourist</b><span data-t>5 sights in the city</span></button>
+<button id="way"><svg viewBox="0 0 64 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M44 30V6h14l-4 5 4 5H44"/><path d="M6 48c14 4 10-14 22-12s8 14 20 6" stroke-dasharray="1 8"/></svg><b data-t>On the way</b><span data-t>Wherever you are going</span></button>
 </div>
-<div class="links"><a class="btn main" href="camera.html#found" data-t>I found a place</a><button id="mineOpen" data-t>My places</button></div>
-<div><h2 class="cap" data-t>Painting style</h2><div class="styles" id="styles" role="group" aria-label="Painting style" data-tl></div><p id="styleNote" role="status" hidden></p></div>
-<label><input type="checkbox" id="sim"><span data-t>Trial from home: tap the map instead of walking</span></label>
-<label id="testRow" hidden><input type="checkbox" id="test" checked><span data-t>Test distances: everything is close together</span></label>
-<div class="links"><a class="btn" href="camera.html#learn" data-t>How to play</a><button id="now" data-t>Right here</button><button id="back" hidden data-t>Back to the map</button></div>
-<p><b data-t>On the way, watch the street, not the screen.</b> <span data-t>The camera opens only when you arrive.</span></p>
-<p data-t>Your exact location, progress and paintings stay on the phone. To show the map and what is on it, the OpenFreeMap, OpenStreetMap and Wikimedia servers receive the general area.</p>
+<div id="dock"><a class="btn hot" href="camera.html#found" data-g="pin" data-t>Found a place</a><button id="mineOpen" data-g="grid" data-t>My places</button><button id="now" data-g="here" data-t>Right here</button><button id="styleOpen" data-g="palette" data-t>Style</button><a class="btn" href="camera.html#learn" data-g="help" data-t>How to play</a><button id="setOpen" data-g="gear" data-t>Settings</button></div>
 </div></section>
-<dialog id="done"><h2 data-t>The picture you made</h2><p id="doneText"></p><img id="sheetPic" alt="Collage of the paintings from this walk" data-ta><p id="keepNote" role="status" hidden></p><div class="acts"><button id="share" class="main" data-t>Share</button><a class="btn" id="keep" download="paint-by-walking.jpg" data-t>Save picture</a><button id="after"></button><button id="shut" data-t>Close</button></div></dialog>
+<dialog id="styleBox"><div class="styles" id="styles" role="group" aria-label="Painting style" data-tl></div><p id="styleNote" role="status" hidden></p><button class="shut" data-g="check" data-t>Done</button></dialog>
+<dialog id="setBox"><div class="pills" id="langs" role="group" aria-label="Language" data-tl></div>
+<div class="pills" id="themes" role="group" aria-label="Appearance" data-tl><button id="light" data-t>Light</button><button id="dark" data-t>Dark</button></div>
+<label><input type="checkbox" id="sim"><span data-t>Try from home</span></label>
+<label id="testRow" hidden><input type="checkbox" id="test" checked><span data-t>Short test distances</span></label>
+<p class="fine" data-t>Your location and paintings stay on the phone. OpenFreeMap, OpenStreetMap and Wikimedia get only the general area.</p>
+<button class="shut" data-g="check" data-t>Done</button></dialog>
+<dialog id="done"><h2 data-t>The picture you made</h2><p id="doneText"></p><img id="sheetPic" alt="Collage of the paintings from this walk" data-ta><p id="keepNote" role="status" hidden></p><div class="acts"><button id="share" class="main" data-t>Share</button><a class="btn" id="keep" download="paint-by-walking.jpg" data-g="photo" data-t>Save picture</a><button id="after"></button><button id="shut" data-t>Close</button></div></dialog>
 <dialog id="look"><canvas width="560" height="560"></canvas><p></p><p id="credit"></p><button data-t>Close</button></dialog>
-<dialog id="mineBox"><h2 data-t>My places</h2><p id="mineNote"></p><div class="acts"><a class="btn main" href="camera.html#found" data-t>I found a place</a><button id="mineGps" class="main" hidden data-t>Take locations from my photos</button><button id="mineOut" data-t>Save to a file</button><button id="mineIn" data-t>Load from a file</button><button id="mineShut" data-t>Close</button></div><div id="mineList"></div><input type="file" id="mineShots" multiple hidden><input type="file" id="mineFile" accept=".json,application/json" hidden></dialog>
+<dialog id="mineBox"><h2 data-t>My places</h2><p id="mineNote"></p><div class="acts"><a class="btn main" href="camera.html#found" data-g="pin" data-t>Found a place</a><button id="mineGps" class="main" hidden data-g="photo" data-t>Locations from photos</button><button id="mineOut" data-t>Save file</button><button id="mineIn" data-t>Load file</button><button id="mineShut" data-t>Close</button></div><div id="mineList"></div><input type="file" id="mineShots" multiple hidden><input type="file" id="mineFile" accept=".json,application/json" hidden></dialog>
 <script src="vendor/leaflet/leaflet.js?v=db49d009"></script>
 <script src="vendor/maplibre/maplibre-gl.js?v=e9981d34"></script>
 <script src="vendor/maplibre/leaflet-maplibre-gl.js?v=1e6cf8cb"></script>
 <script src="mapstyle.js?v=58c347bf"></script>
 <script src="hero.js?v=ccd8f25b"></script>
-<script src="party.js?v=6a77ec3f"></script>
+<script src="party.js?v=bdc3d40f"></script>
 <script src="paint.js?v=4dd4c634"></script>
-<script src="map.js?v=33ba1105"></script>
+<script src="map.js?v=d145a717"></script>
 </body>
 </html>
