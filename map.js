@@ -111,7 +111,7 @@ function choosePlace(t){pick(t.id);follow=false;$('here').hidden=!me;me?frame([[
 /* hints come one at a time and never give more than was asked for: a smaller area, then more about the thing, and only then the exact spot */
 const nextHint=t=>{const o=own(t);return!t.nearer?'nearer':o&&!t.photo?o.part&&!t.whole?'whole':o.say&&!t.said?'said':!t.exact?'exact':null:!t.hint?'hint':!t.exact?'exact':null};
 $('hint').onclick=()=>{const t=round.targets.find(t=>t.id===sel),k=t&&nextHint(t);if(!k)return;t[k]=1;
- if(k==='nearer'){t.r=Math.max(20,t.off||0,t.r*.5);Object.assign(t,hide(t,t.r))}if(k==='exact'){t.z={lat:t.lat,lon:t.lon};t.r=Math.max(20,Math.min(own(t)?.near||25,40))}if(me&&t.best)t.best=dist(me,t.z);
+ if(k==='nearer'){t.r=Math.max(20,t.off||0,t.r*.5);Object.assign(t,hide(t,t.r))}if(k==='exact'){t.z={lat:t.lat,lon:t.lon};t.r=Math.max(t.road?60:20,Math.min(own(t)?.near||25,40))}if(me&&t.best)t.best=dist(me,t.z);
  save(M.key,round);pinsNow();panel();say({nearer:tr('The area is smaller now'),whole:tr('Now you can see the whole painting'),said:own(t)?.say,hint:tr('Hint: {thing}',{thing:label(t)}),exact:t.photo||!own(t)?tr('According to the map it is here. The map can be a little off'):tr('This is the exact spot')}[k],7000)};
 let clueKey='';
 function showClue(t){if(t&&!isFound(t))paintClue(t);const o=t&&!isFound(t)&&own(t);$('clue').hidden=!o;$('targets').classList.toggle('slim',!!o);if(!o)return;$('clue').querySelector('b').textContent=secret(t)?tr('Where is this?'):label(t);$('clueSay').textContent=t.said?o.say:t.z?tr('It hides somewhere in the outlined area'):'';const k=o.id+(t.whole||'');if(k===clueKey)return;clueKey=k;drawClue($('clue').firstChild,o,t.whole)}
@@ -155,7 +155,7 @@ function simulate(){const p=ses.get('mls-sim-at')||{lat:32.0637,lon:34.7735};at(
 const SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 /* ask for a wide square snapped to a half-kilometre grid, so the exact spot is not sent */
 const cell=v=>Math.round(v/.005)*.005;
-const YOUNG=b=>`(nwr[amenity~"^(school|kindergarten|childcare)$"](${b});nwr[leisure=playground](${b}););out bb 700;`;
+const YOUNG=b=>`(nwr[amenity~"^(school|kindergarten|childcare)$"](${b});nwr[leisure=playground](${b}););out bb 700;way[junction~"^(roundabout|circular)$"](${b});out bb 400;`;
 function query(b){return mode==='tour'
  ?`[out:json][timeout:25];(nwr[tourism~"^(attraction|artwork|museum|gallery)$"][name](${b});nwr[historic][name][historic!~"^(district|road|railway|yes|battlefield)$"](${b});nwr[amenity=fountain](${b}););out center 900;${YOUNG(b)}`
  /* no schools, playgrounds, homes or places of worship: nobody there should find a camera pointed at them */
@@ -163,6 +163,11 @@ function query(b){return mode==='tour'
 /* schools, kindergartens and playgrounds: nothing beside them is ever a destination */
 const young=e=>/^(school|kindergarten|childcare)$/.test(e.tags?.amenity||'')?25:e.tags?.leisure==='playground'?12:0;
 function beside(p,e){const b=e.bounds||{minlat:e.lat,maxlat:e.lat,minlon:e.lon,maxlon:e.lon},y=Math.max(b.minlat-p.lat,0,p.lat-b.maxlat)*111320,x=Math.max(b.minlon-p.lon,0,p.lon-b.maxlon)*111320*Math.cos(p.lat*Math.PI/180);return Math.hypot(x,y)<=young(e)}
+/* sculptures often stand on a roundabout: those are found from the pavement, never from the middle of the road */
+let rings=[];
+const inRing=p=>rings.some(([a,b,c,d])=>p.lat>=a&&p.lat<=c&&p.lon>=b&&p.lon<=d);
+function ringed(t){if(!t.road&&inRing(t)){t.road=1;if(t.near)t.near=Math.max(t.near+30,90)}return t}
+const PAVEMENT=()=>tr('This one is on a roundabout. Look for it and take it from the pavement, and never walk onto the road');
 function read(e){if(young(e)||e.tags?.traffic_sign||e.tags?.highway)return null;const g=e.tags||{},lat=e.lat??e.center?.lat,lon=e.lon??e.center?.lon;if(typeof lat!=='number'||typeof lon!=='number'||/^(private|no)$/.test(g.access||''))return null;
  const kind=/^(memorial|monument)$/.test(g.historic||'')?'memorial':g.tourism==='artwork'?'artwork':g.amenity&&ADDABLE.includes(g.amenity)?g.amenity:/^(museum|gallery)$/.test(g.tourism||'')?'museum':g.natural==='tree'?'tree':/^(library|theatre|arts_centre|townhall|clock)$/.test(g.amenity||'')||g.man_made?'building':g.historic?'historic':g.tourism?'sight':null;if(!kind)return null;
  const p={id:e.type[0]+Number(e.id),kind,lat,lon};if(kind==='artwork'){const a=String(g.artwork_type||'').split(';')[0].trim();if(ART[a])p.type=a;else if(!g.name&&!g.wikidata&&!g.image)p.bare=1}if(g.denotation&&/landmark|monument/.test(g.denotation))p.big=1;if(g.name){p.name={any:String(g.name)};for(const l in LANGUAGES)if(g['name:'+l])p.name[l]=String(g['name:'+l])}
@@ -170,11 +175,11 @@ function read(e){if(young(e)||e.tags?.traffic_sign||e.tags?.highway)return null;
 const missing=new Set(load('mls-missing',[]));
 async function around(){
  const la=cell(me.lat),lo=cell(me.lon),dy=M.box,dx=dy/Math.cos(la*Math.PI/180),g=.005,out=(f,a,b,m)=>f((f===Math.floor?Math.min(a,b)-m:Math.max(a,b)+m)/g)*g;
- const box=(mode==='way'?[out(Math.floor,me.lat,goal.lat,.0015),out(Math.floor,me.lon,goal.lon,.0015),out(Math.ceil,me.lat,goal.lat,.0015),out(Math.ceil,me.lon,goal.lon,.0015)]:[la-dy,lo-dx,la+dy,lo+dx]).map(v=>v.toFixed(4)).join(','),key='5'+mode+box,old=load('mls-places-'+mode,{});
- if((old.key===key||mode==='sport'&&old.key?.[0]==='5'&&old.at&&dist(me,old.at)<450)&&Date.now()-old.t<7*864e5){/* the photographs were not answered last time: ask again, but not all the time */if(old.dry&&Date.now()-old.dry>6e5){old.dry=Date.now();try{await photos(old.list);old.dry=0}catch(e){console.warn('photos',e)}save('mls-places-'+mode,old)}return old.list.filter(p=>!missing.has(p.id))}
+ const box=(mode==='way'?[out(Math.floor,me.lat,goal.lat,.0015),out(Math.floor,me.lon,goal.lon,.0015),out(Math.ceil,me.lat,goal.lat,.0015),out(Math.ceil,me.lon,goal.lon,.0015)]:[la-dy,lo-dx,la+dy,lo+dx]).map(v=>v.toFixed(4)).join(','),key='6'+mode+box,old=load('mls-places-'+mode,{});
+ if((old.key===key||mode==='sport'&&old.key?.[0]==='6'&&old.at&&dist(me,old.at)<450)&&Date.now()-old.t<7*864e5){rings=old.rings||[];/* the photographs were not answered last time: ask again, but not all the time */if(old.dry&&Date.now()-old.dry>6e5){old.dry=Date.now();try{await photos(old.list);old.dry=0}catch(e){console.warn('photos',e)}save('mls-places-'+mode,old)}return old.list.filter(p=>!missing.has(p.id))}
  const q=query(box);
  let err;for(const s of SERVERS)try{const c=new AbortController(),k=setTimeout(()=>c.abort(),28000);const send=data=>fetch(s,{method:'POST',body:new URLSearchParams({data}),signal:c.signal});let r=await send(q);/* 400 means the server did not understand the question: ask the shorter one, without schools */if(r.status===400)r=await send(q.replace(YOUNG(box),''));clearTimeout(k);if(!r.ok)throw Error(r.status);
-  const seen=new Set();const E=(await r.json()).elements,Y=E.filter(young);let list=E.map(read).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id)&&!Y.some(e=>beside(p,e)));/* without photographs the game still works, with hints in words */let dry=0;try{list=await photos(list)}catch(e){console.warn('photos',e);dry=Date.now()}save('mls-places-'+mode,{key,dry,at:{lat:la,lon:lo},t:Date.now(),list});return list.filter(p=>!missing.has(p.id))}catch(e){err=e}
+  const seen=new Set();const E=(await r.json()).elements,Y=E.filter(young);rings=E.filter(e=>e.tags?.junction&&e.bounds).map(({bounds:b})=>[b.minlat,b.minlon,b.maxlat,b.maxlon].map(v=>+v.toFixed(5)));let list=E.map(read).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id)&&!Y.some(e=>beside(p,e)));/* without photographs the game still works, with hints in words */let dry=0;try{list=await photos(list)}catch(e){console.warn('photos',e);dry=Date.now()}save('mls-places-'+mode,{key,rings,dry,at:{lat:la,lon:lo},t:Date.now(),list});return list.filter(p=>!missing.has(p.id))}catch(e){err=e}
  throw err}
 /* photographs of the places, and a second opinion about where they stand. A photograph counts only when a person linked it to this very place,
    its licence is free, and the sources agree: Wikidata puts the place within 150 m of the map, and the photo was taken within 250 m of it */
@@ -231,7 +236,7 @@ let deciding=false,quietUntil=0;
 async function giveStop({skip=[],ahead=false,text,auto=false}={}){if(deciding||!me||auto&&Date.now()<quietUntil)return false;deciding=true;
  try{const all=[...await around(),...mineLite()].filter(huntable),open=round.targets.filter(isFound),was=round.targets.find(t=>!isFound(t));const keep=round.targets;round.targets=open;const t=nextStop(all,{skip:[...(round.no||[]),...skip],ahead});
   if(!t){quietUntil=Date.now()+45000;round.targets=keep;if(!was&&open.length){round.n=open.length;save(M.key,round);showCollage()}return false}
-  round.targets=[...open,{...t,c:open.length,best:dist(me,t.z)}];save(M.key,round);pick(t.id);frame([[me.lat,me.lon],...region(t)],{maxZoom:17.5});follow=false;$('here').hidden=false;if(text)say(text,7000);return true}
+  ringed(t);round.targets=[...open,{...t,c:open.length,best:dist(me,t.z)}];save(M.key,round);pick(t.id);frame([[me.lat,me.lon],...region(t)],{maxZoom:17.5});follow=false;$('here').hidden=false;if(t.road)say(PAVEMENT(),11000);else if(text)say(text,7000);return true}
  catch(e){console.warn(e);quietUntil=Date.now()+30000;say(tr('The map server is busy. Try a new round in a minute'),9000);return false}finally{deciding=false;panel()}}
 /* an area never moves while the player is walking to it. Only when they clearly leave it behind is it exchanged for one ahead */
 function strayed(){const t=round.targets.find(t=>!isFound(t));if(!t?.z||deciding||busy||acc>35)return;const d=dist(me,t.z);if(d<(t.best??1e9)){t.best=d;return}
@@ -247,7 +252,7 @@ function chooseWay(all){
  return out.sort((a,b)=>a.f-b.f).map(({f,extra,...t},i)=>({...t,c:i,...hide(t)}))}
 async function newRound(byHand){if(busy||!me)return;const k=mode+cell(me.lat)+','+cell(me.lon);if(!byHand&&tried===k)return;tried=k;busy=true;panel();
  if(mode==='sport'){round={v:4,n:M.stops,test:TEST,day:day(),t:Date.now(),start:{...me},targets:[]};sel=null;if(!await giveStop({text:tr('Somewhere in the outlined area, one thing stayed real. Go and look')})&&!round.targets.length){save(M.key,round);pick(null);say(tr('Nothing is mapped nearby. Add a place of your own from the menu'),9000)}busy=false;panel();return}
- try{const t=mode==='way'?chooseWay([...await around(),...mineLite()].filter(huntable)):choose(await around());const extra=mode==='way'?{dest:goal}:{};picking=false;round={...extra,test:TEST,v:3,day:day(),t:Date.now(),targets:t};
+ try{const t=mode==='way'?chooseWay([...await around(),...mineLite()].filter(huntable)):choose(await around());t.forEach(ringed);const extra=mode==='way'?{dest:goal}:{};picking=false;round={...extra,test:TEST,v:3,day:day(),t:Date.now(),targets:t};
   if(!t.length)say(mode==='way'?tr('Nothing is mapped along this way. Have a good walk, or choose another destination'):mode==='tour'?tr('No sights are mapped around here. Try the sporty walk'):tr('Nothing is mapped nearby. Add a place of your own from the menu'),9000);
   else say(mode!=='tour'?tr('Somewhere in each outlined area, one thing stayed real. Go and look'):t.length===1?tr('One thing is waiting nearby'):tr('{n} things are waiting nearby. Start with the closest',{n:t.length}));
   save(M.key,round);sel=null;pick(t[0]?.id??null);if(t.length||round.dest)busy=false,panel(),frame([[me.lat,me.lon],...(round.dest?[[round.dest.lat,round.dest.lon]]:[]),...t.map(p=>[spot(p).lat,spot(p).lon])],{maxZoom:17}),follow=false,$('here').hidden=false

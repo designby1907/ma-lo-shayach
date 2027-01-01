@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Paint by Walking</title>
-<script src="lang.js?v=23081c9d"></script>
+<script src="lang.js?v=e721cf4a"></script>
 <script src="party.js?v=41ebc057"></script>
 <script src="paint.js?v=4dd4c634"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -243,14 +243,15 @@ if(target?.z){here=(()=>{try{return sessionStorage.getItem('mls-sim')==='true'?n
   navigator.geolocation?.watchPosition(p=>here={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy},()=>{},{enableHighAccuracy:true,maximumAge:5000})}}
 function facing(){if(heading===null||!here)return true;const y=(target.lat-here.lat)*111320,x=(target.lon-here.lon)*111320*Math.cos(here.lat*Math.PI/180),d=Math.hypot(x,y);let e=Math.abs(Math.atan2(x,y)-heading)%(2*Math.PI);if(e>Math.PI)e=2*Math.PI-e;return e<.7+Math.atan2((here.acc||10)+8,Math.max(d,1))}
 /* the painting is the clue, so the only check is standing in the right place */
-function tooFar(){if(!here)return false;const y=(target.lat-here.lat)*111320,x=(target.lon-here.lon)*111320*Math.cos(here.lat*Math.PI/180);return Math.hypot(x,y)>(own.near||60)+Math.min(here.acc||10,30)}
+function tooFar(){if(!here)return false;const y=(target.lat-here.lat)*111320,x=(target.lon-here.lon)*111320*Math.cos(here.lat*Math.PI/180);return Math.hypot(x,y)>Math.max(own.near||60,target.road?90:0)+Math.min(here.acc||10,30)}
 /* the person points at the thing themselves when the phone does not recognise it */
 /* a tap waits for its turn instead of getting lost, and goes before the next automatic look */
 let tapWaits=0;
 async function byHand(fx,fy,sure){const mine=++tapWaits;while(looking){await new Promise(r=>setTimeout(r,60));if(mine!==tapWaits||done)return}tapWaits=0;looking=true;const X=px,Y=py,A=asp,g=session;
  try{const lv=levels(RAW);await pieces(RAW,lv);bx.drawImage(RAW,0,0,M,M);const c={p:[fx,fy],g:new Uint8Array(Q*Q),n:target.the,hand:1};let o=await complete(c,lv,sure);
   /* far away things are small: look again at just the part around the finger, so nobody has to walk closer */
-  if(!c.wrong&&(!o||o.f<.03)){const z=.45,x0=Math.max(0,Math.min(1-z,fx-z/2)),y0=Math.max(0,Math.min(1-z,fy-z/2)),k=mk(Math.round(RAW.width*z),Math.round(RAW.height*z));k.getContext('2d').drawImage(RAW,-x0*RAW.width,-y0*RAW.height);const l2=levels(k);await pieces(k,l2);bx.drawImage(k,0,0,M,M);const c2={...c,p:[(fx-x0)/z,(fy-y0)/z]},q=await complete(c2,l2,sure);if(q)o={...q,x:x0+q.x*z,y:y0+q.y*z,w:q.w*z,h:q.h*z,f:q.f*z*z};else if(!o&&c2.wrong)c.wrong=true}
+  if(!c.wrong&&(!o||o.f<.03||target.any&&(o.w>.65||o.h>.85))){const z=.45,x0=Math.max(0,Math.min(1-z,fx-z/2)),y0=Math.max(0,Math.min(1-z,fy-z/2)),k=mk(Math.round(RAW.width*z),Math.round(RAW.height*z));k.getContext('2d').drawImage(RAW,-x0*RAW.width,-y0*RAW.height);const l2=levels(k);await pieces(k,l2);bx.drawImage(k,0,0,M,M);const c2={...c,p:[(fx-x0)/z,(fy-y0)/z]},q=await complete(c2,l2,sure);/* a clean outline inside the closer look wins; one that runs off its edges is only a part of something big */
+   const free=q&&(q.x-q.w/2>.03)+(q.x+q.w/2<.97)+(q.y-q.h/2>.03)+(q.y+q.h/2<.97)>2;if(q&&(!o||free))o={...q,x:x0+q.x*z,y:y0+q.y*z,w:q.w*z,h:q.h*z,f:q.f*z*z};else if(!o&&c2.wrong)c.wrong=true}
   if(g!==session||done)return;
   if(c.wrong){if(hushed()){say(tr('That is not it. Keep looking, or ask for a hint'),5000);return}refusedAt=[fx,fy];if(++refused>1)$('hint').hidden=false,$('hint').textContent=tr('It really is'),$('hint').onclick=()=>{$('hint').hidden=true;byHand(...refusedAt,true)};say(refused>1?tr('Still does not look like {thing}. If you are sure, press It really is',{thing:target.the}):tr('That does not look like {thing}. Tap the middle of it, or try from another side',{thing:target.the}),7000);return}
   if(!o){say(tr('That didn\'t work. Tap the middle of it, or try from another side. Stay on the pavement'),5000);return}
@@ -351,9 +352,11 @@ async function complete(c,lv,sure){const w=await wholeAt(c.p,lv),v=sure||c.hand&
  let all=0,hum=0;for(let i=0;i<u.length;i++)if(u[i]>.5){all++;if(people[i]&&!target?.tap){hum++;u[i]=0}} /* statues look like people: when a person points, trust them */
  if(hum>all*.4)return null;
  if(!sure&&!plausible(u)){c.wrong=true;return null}
- return shape(oneBody(u),c.n,c.p)}
+ return shape(oneBody(u,c.hand&&c.p),c.n,c.p)}
 /* drop splinters: keep the main body and only parts big enough to belong to it */
-function oneBody(u){const id=new Int32Array(Q*Q),size=[0];for(let s=0;s<u.length;s++){if(u[s]<=.5||id[s])continue;const k=size.length,st=[s];id[s]=k;let a=0;while(st.length){const i=st.pop(),x=i%Q,y=i/Q|0;a++;for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++){const X=x+e,Y=y+b,j=Y*Q+X;if(X>=0&&Y>=0&&X<Q&&Y<Q&&u[j]>.5&&!id[j]){id[j]=k;st.push(j)}}}size.push(a)}
+function oneBody(u,at){const id=new Int32Array(Q*Q),size=[0];for(let s=0;s<u.length;s++){if(u[s]<=.5||id[s])continue;const k=size.length,st=[s];id[s]=k;let a=0;while(st.length){const i=st.pop(),x=i%Q,y=i/Q|0;a++;for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++){const X=x+e,Y=y+b,j=Y*Q+X;if(X>=0&&Y>=0&&X<Q&&Y<Q&&u[j]>.5&&!id[j]){id[j]=k;st.push(j)}}}size.push(a)}
+ /* a person pointed: only what is under the finger, or nothing */
+ if(at){const X=Math.min(Q-1,at[0]*Q|0),Y=Math.min(Q-1,at[1]*Q|0);let k=0;for(let r=0;r<4&&!k;r++)for(let b=-r;b<=r&&!k;b++)for(let e=-r;e<=r&&!k;e++)if(X+e>=0&&Y+b>=0&&X+e<Q&&Y+b<Q)k=id[(Y+b)*Q+X+e];for(let i=0;i<u.length;i++)if(id[i]?id[i]!==k:u[i]>.2&&!near8(id,i))u[i]=0;return u}
  const m=Math.max(...size);for(let i=0;i<u.length;i++)if(id[i]?size[id[i]]<m*.25:u[i]>.2&&!near8(id,i))u[i]=0;return u}
 const near8=(id,i)=>{const x=i%Q,y=i/Q|0;for(let b=-1;b<=1;b++)for(let e=-1;e<=1;e++){const X=x+e,Y=y+b;if(X>=0&&Y>=0&&X<Q&&Y<Q&&id[Y*Q+X])return true}return false};
 async function look(src){
@@ -439,7 +442,7 @@ async function cam(){
  if(mode==='camera')return;
  say(tr('Opening the camera'),9000);
  try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
-  stop();stream=s;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();video=v;s.getVideoTracks()[0].onended=()=>{if(stream===s)go('demo')};go('camera');say(tr('Camera is on. Loading recognition, one moment'),60000);const g=session;loadNet().then(()=>{if(g===session)say(FIND?tr('Point at something worth finding, all of it in the picture, and tap it'):own?tr('Look around for what the painting shows, and tap it'):target&&hushed()?target.any?tr('Someone made something special here. Look around, and tap it when you find it'):tr('Something here stayed real. Look around slowly and tap it'):target?target.tap?tr('Point at {thing} and tap it in the picture',{thing:target.the}):tr('Point at {thing}. When it stays real inside the painting, tap it',{thing:target.the}):tr('Turn slowly. Tap whatever stays real'),6000)},()=>{if(g===session)say(tr('Recognition didn\'t load. Turn the camera off and try again'),9000)})
+  stop();stream=s;const v=document.createElement('video');v.muted=true;v.playsInline=true;v.srcObject=s;await v.play();video=v;s.getVideoTracks()[0].onended=()=>{if(stream===s)go('demo')};go('camera');say(tr('Camera is on. Loading recognition, one moment'),60000);const g=session;loadNet().then(()=>{if(g===session)say((target?.road?tr('This one is on a roundabout. Look for it and take it from the pavement, and never walk onto the road')+'. ':'')+(FIND?tr('Point at something worth finding, all of it in the picture, and tap it'):own?tr('Look around for what the painting shows, and tap it'):target&&hushed()?target.any?tr('Someone made something special here. Look around, and tap it when you find it'):tr('Something here stayed real. Look around slowly and tap it'):target?target.tap?tr('Point at {thing} and tap it in the picture',{thing:target.the}):tr('Point at {thing}. When it stays real inside the painting, tap it',{thing:target.the}):tr('Turn slowly. Tap whatever stays real')),target?.road?11000:6000)},()=>{if(g===session)say(tr('Recognition didn\'t load. Turn the camera off and try again'),9000)})
  }catch(e){say(tr('No camera access. Allow the camera in your browser\'s site settings and reload'),12000)}
 }
 /* asking for pictures only opens Android's photo picker, which removes the location; asking for any file opens the file list, which can keep it */

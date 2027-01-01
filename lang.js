@@ -172,6 +172,7 @@ he:{name:'עברית',dir:'rtl',words:{
  "That is not it. Keep looking, or ask for a hint": "זה לא זה. המשיכו לחפש, או בקשו רמז",
  "Someone made something special here. Look around, and tap it when you find it": "מישהו יצר כאן משהו מיוחד. חפשו מסביב, וגעו בו כשתמצאו",
  "Found something special? Tap it": "מצאתם משהו מיוחד? געו בו",
+ "This one is on a roundabout. Look for it and take it from the pavement, and never walk onto the road": "הפעם זה בכיכר. מחפשים ומצלמים מהמדרכה, ולא נכנסים לכביש",
  "Again": "שוב",
  "Anime": "אנימה",
  "Artwork": "יצירת אומנות",
